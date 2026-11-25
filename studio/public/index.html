@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Resumelo · AI Resume Editor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400&family=Hanken+Grotesk:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+
+    <aside class="rail">
+      <header class="rail-head">
+        <div class="logo">
+          <span class="logo-mark">R</span>
+          <div class="logo-words">
+            <span class="logo-name">Resumelo</span>
+            <span class="logo-sub">ai resume editor</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="rail-label">
+        <span>Editions</span>
+        <button class="add-btn" id="add-btn" aria-haspopup="true" aria-expanded="false" title="Add a resume">+</button>
+      </div>
+
+      <div class="add-menu" id="add-menu" hidden role="menu">
+        <button data-act="file" role="menuitem">Upload a file<small>PDF · .zip · .tex</small></button>
+        <button data-act="folder" role="menuitem">Upload a LaTeX folder<small>a whole project folder</small></button>
+      </div>
+      <input type="file" id="file-input" hidden multiple accept=".pdf,.zip,.tex" />
+      <input type="file" id="dir-input" hidden webkitdirectory directory multiple />
+
+      <nav class="gallery" id="gallery" aria-label="Resume versions"></nav>
+
+      <footer class="rail-foot">
+        <span class="live" id="live"><i class="live-dot"></i> connecting</span>
+        <p class="whisper">Ask Claude to edit an edition — it sets here as you watch.</p>
+      </footer>
+    </aside>
+
+    <main class="stage">
+      <div class="dropzone" id="dropzone" hidden aria-hidden="true">
+        <div class="dropzone-card">Drop to add a resume<small>PDF, .zip, .tex, or a folder of files</small></div>
+      </div>
+      <header class="bar">
+        <div class="title">
+          <h1 id="current-name">—</h1>
+          <span class="meta" id="current-meta"></span>
+        </div>
+        <div class="tools">
+          <button class="tool tool-accent" id="edit-btn" title="Edit this resume">Edit</button>
+          <button class="tool" id="comments-btn" aria-pressed="false" title="Review comments">Comments <span class="count-badge" id="comments-count" hidden>0</span></button>
+          <button class="tool" id="compare-btn" aria-pressed="false" title="Compare two editions">Compare</button>
+          <button class="tool" id="rebuild-btn" title="Recompile this edition">Rebuild</button>
+          <div class="dl-wrap">
+            <button class="tool tool-accent" id="download-btn" aria-haspopup="true" aria-expanded="false">Download ▾</button>
+            <div class="dl-menu" id="dl-menu" hidden role="menu">
+              <label class="dl-name" for="dl-name">File name
+                <input type="text" id="dl-name" autocomplete="off" spellcheck="false"
+                       placeholder="e.g. Anish_Dhandore_Resume" aria-label="Download file name" />
+              </label>
+              <button data-fmt="pdf" role="menuitem">PDF<small>the designed original</small></button>
+              <button data-fmt="docx" role="menuitem">Word<small>.docx — editable text</small></button>
+              <button data-fmt="txt" role="menuitem">Plain text<small>.txt — paste into ATS boxes</small></button>
+              <button data-fmt="tex" role="menuitem">LaTeX source<small>.tex</small></button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <section class="surface" id="surface">
+        <div class="sheet-wrap" data-slot="a">
+          <div class="sheet-label" id="label-a" hidden>
+            <select class="sheet-pick" id="pick-a" aria-label="Left edition"></select>
+          </div>
+          <div class="sheet-scroll" id="scroll-a">
+            <div class="sheet" id="sheet-a">
+              <canvas id="canvas-a"></canvas>
+              <div class="textlayer" id="textlayer-a"></div>
+              <div class="linklayer" id="linklayer-a"></div>
+              <div class="sheet-empty" id="empty-a">No page yet</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet-wrap" data-slot="b" hidden>
+          <div class="sheet-label" id="label-b">
+            <select class="sheet-pick" id="pick-b" aria-label="Right edition"></select>
+          </div>
+          <div class="sheet-scroll" id="scroll-b">
+            <div class="sheet" id="sheet-b">
+              <canvas id="canvas-b"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <nav class="pager" id="pager" hidden>
+        <button class="page-btn" id="prev" aria-label="Previous page">‹</button>
+        <span class="page-count" id="page-count">1 / 1</span>
+        <button class="page-btn" id="next" aria-label="Next page">›</button>
+      </nav>
+
+      <div class="zoombar" id="zoombar">
+        <button class="zoom-btn" id="zoom-out" aria-label="Zoom out">−</button>
+        <button class="zoom-reset" id="zoom-reset" title="Fit to screen">Fit</button>
+        <span class="zoom-pct" id="zoom-pct">100%</span>
+        <button class="zoom-btn" id="zoom-in" aria-label="Zoom in">+</button>
+      </div>
+    </main>
+
+    <aside class="comments-panel" id="comments-panel" hidden>
+      <header class="cp-head">
+        <h3>Review comments</h3>
+        <button class="cp-close" id="comments-close" aria-label="Close">×</button>
+      </header>
+      <p class="cp-hint">Select text on the resume, then click <strong>+ Comment</strong>. When you're done, run <code>/edit&#8209;resume &lt;name&gt;</code> in the terminal — Claude applies them all.</p>
+      <div class="cp-list" id="comments-list"></div>
+      <footer class="cp-foot">
+        <button class="cp-clear" id="comments-clear">Clear all</button>
+      </footer>
+    </aside>
+
+    <button class="add-comment-fab" id="add-comment-fab" hidden>+ Comment</button>
+
+    <div class="composer" id="composer" hidden>
+      <div class="composer-anchor" id="composer-anchor"></div>
+      <textarea id="composer-text" rows="2" placeholder="e.g. change end date to May 2024"></textarea>
+      <div class="composer-actions">
+        <button id="composer-cancel" class="ghost">Cancel</button>
+        <button id="composer-save" class="primary">Comment</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

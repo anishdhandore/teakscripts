@@ -1,0 +1,26 @@
+node_modules/
+dist/
+.DS_Store
+.env
+.env.*
+!.env.example
+.wrangler/
+.claude/settings.local.json
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+.playwright-mcp/
+
+# Personal data — stays local, never pushed
+Anish_SDE/
+AnishDhandoreResume_SGS/
+DhandoreAnishResume/
+Tailored/
+docs/screenshots/
+docs/README-local.md
+.claude/skills/
