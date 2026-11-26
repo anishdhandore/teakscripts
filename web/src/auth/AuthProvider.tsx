@@ -2,13 +2,41 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AuthContext, type AuthState } from './authContext';
 import { supabase } from '../lib/supabase/client';
 
+/**
+ * Restores the saved session on startup, then confirms it with the server. A session saved in
+ * this browser can outlive its account (deleted from another device, revoked): in that case
+ * we sign out locally instead of letting the app fail against a user that no longer exists.
+ */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ session: null, isLoading: true });
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setState({ session: data.session, isLoading: false }));
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setState({ session, isLoading: false }));
-    return () => data.subscription.unsubscribe();
+    let cancelled = false;
+
+    async function restore() {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        if (!cancelled) setState({ session: null, isLoading: false });
+        return;
+      }
+      const { error } = await supabase.auth.getUser();
+      // Only a definite "this user/session is gone" answer signs out; network errors keep the session.
+      if (error && error.status !== undefined && error.status >= 400 && error.status < 500) {
+        await supabase.auth.signOut({ scope: 'local' });
+        if (!cancelled) setState({ session: null, isLoading: false });
+        return;
+      }
+      if (!cancelled) setState({ session: data.session, isLoading: false });
+    }
+
+    void restore();
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!cancelled) setState({ session, isLoading: false });
+    });
+    return () => {
+      cancelled = true;
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;

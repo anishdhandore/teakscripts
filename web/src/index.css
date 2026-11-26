@@ -2,6 +2,7 @@
 @import './components/rail/rail.css';
 @import './components/bar/bar.css';
 @import './components/ui/toast.css';
+@import './components/preview/preview.css';
 
 * { box-sizing: border-box; margin: 0; }
 html, body, #root { height: 100%; }
@@ -115,31 +116,13 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 .btn-add:hover { border-color: var(--accent); color: var(--accent); background: var(--field); }
 
-/* ---------- Preview desk ---------- */
-.desk {
-  overflow: auto; padding: 36px 32px 64px;
-  background:
-    radial-gradient(ellipse at top, oklch(91% 0.016 78), transparent 60%),
-    var(--surface);
-}
-.page {
-  width: min(100%, 816px); margin: 0 auto;
-  background: white; box-shadow: var(--shadow-page);
-  transition: opacity var(--duration-normal) var(--ease-out);
-}
-.page svg { display: block; width: 100%; height: auto; }
-.page.is-compiling { opacity: 0.92; }
-.page-loading {
-  display: grid; place-items: center; aspect-ratio: 8.5 / 11;
-  color: var(--ink-faint); font-size: var(--text-sm);
-}
+
 
 @media (max-width: 860px) {
   .app { grid-template-columns: 1fr; height: auto; }
   .stage { grid-template-rows: auto 1fr; }
   .workspace, .workspace.is-editing { grid-template-columns: 1fr; }
   .editor-pane { border-right: 0; border-bottom: 1px solid var(--line); }
-  .desk { padding: 20px 16px 48px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
