@@ -20,7 +20,7 @@ async function initialItems(userId: string, now: number): Promise<{ items: Libra
   if (local.length > 0) return { items: local, needsUpload: true };
   // Stable id: if this runs twice, both writes target the same starter row.
   const id = await stableUuid(`${userId}:starter`);
-  const starter: LibraryItem = { id, title: 'My resume', favorite: false, updatedAt: now, resume: { ...SAMPLE_RESUME, id } };
+  const starter: LibraryItem = { id, title: 'My resume', favorite: false, updatedAt: now, resume: { ...SAMPLE_RESUME, id }, upload: null };
   return { items: [starter], needsUpload: true };
 }
 

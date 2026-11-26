@@ -1,38 +1,59 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { AccountMenu } from '../../components/account/AccountMenu';
 import { TopBar } from '../../components/bar/TopBar';
+import { CommentsPanel } from '../../components/comments/CommentsPanel';
 import { ResumeEditor } from '../../components/editor/ResumeEditor';
 import { PreviewPane } from '../../components/preview/PreviewPane';
+import type { SheetSource } from '../../components/preview/Sheet';
 import { Rail } from '../../components/rail/Rail';
 import { Toast, type ToastMessage } from '../../components/ui/Toast';
+import { DropZone } from '../../components/upload/DropZone';
 import { useCloudLibrary } from '../../hooks/useCloudLibrary';
-import { useEditSession } from '../../hooks/useEditSession';
 import { useComments } from '../../hooks/useComments';
 import { useCompare } from '../../hooks/useCompare';
-import { useThumbnails } from '../../hooks/useThumbnails';
-import { CommentsPanel } from '../../components/comments/CommentsPanel';
-import { AccountMenu } from '../../components/account/AccountMenu';
+import { useEditSession } from '../../hooks/useEditSession';
 import { useNow } from '../../hooks/useNow';
-import { useTypstPreview } from '../../hooks/useTypstPreview';
+import { usePdfDocument, type PdfState } from '../../hooks/usePdfDocument';
+import { useThumbnails } from '../../hooks/useThumbnails';
+import { useTypstPreview, type PreviewState } from '../../hooks/useTypstPreview';
+import { useUpload } from '../../hooks/useUpload';
+import { defaultFileName, downloadResume, type DownloadFormat } from '../../lib/export/download';
+import { safeFileName } from '../../lib/export/export';
+import { downloadUpload, uploadFormats } from '../../lib/export/uploadDownload';
 import {
   addResume,
+  addUpload,
   currentItem,
-  orderForRail,
   deleteResume,
   duplicateResume,
+  orderForRail,
   renameResume,
   restoreResume,
   selectResume,
   toggleFavorite,
   updateCurrent,
 } from '../../lib/library/library';
-import type { Resume } from '../../lib/resume/types';
+import type { LibraryItem } from '../../lib/library/types';
 import { toTemplateInput } from '../../lib/resume/ops';
 import { SAMPLE_RESUME } from '../../lib/resume/sample';
+import type { Resume } from '../../lib/resume/types';
+import { deleteResumeFiles } from '../../lib/supabase/fileStorage';
 import { describeCompileError } from '../../lib/typst/compiler';
-import { defaultFileName, downloadResume, type DownloadFormat } from '../../lib/export/download';
+import type { IncomingFile } from '../../lib/upload/classify';
+import { readDroppedItems, readPickedFiles } from '../../lib/upload/readFiles';
 import classicTemplate from '../../templates/classic.typ?raw';
 
 let toastSeq = 0;
+/** Files of a deleted upload are removed once the Undo window (8 s) has passed. */
+const FILE_DELETE_DELAY_MS = 9000;
+const FORMATS_STRUCTURED: readonly DownloadFormat[] = ['pdf', 'docx', 'txt'];
+
+function sourceFor(item: LibraryItem | null, preview: PreviewState, pdf: PdfState): SheetSource {
+  if (item?.upload) return { kind: 'pdf', pdf, isLatex: item.upload.kind === 'latex' };
+  return { kind: 'svg', preview };
+}
+
+const message = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
 interface StudioPageProps {
   userId: string;
@@ -45,8 +66,10 @@ export function StudioPage({ userId, email }: StudioPageProps) {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
   const showToast = useCallback((t: Omit<ToastMessage, 'id'>) => setToast({ ...t, id: ++toastSeq }), []);
+  const showInfo = (text: string) => showToast({ kind: 'info', text });
   const showError = useCallback((text: string) => showToast({ kind: 'error', text }), [showToast]);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const pendingFileDeletes = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   const item = currentItem(library);
   const commitDraft = useCallback(
@@ -56,18 +79,37 @@ export function StudioPage({ userId, email }: StudioPageProps) {
   const edit = useEditSession(item?.resume ?? null, commitDraft);
   // In edit mode the preview shows the draft; downloads always use the saved version.
   const shown = edit.draft ?? item?.resume ?? null;
-  const data = shown ? toTemplateInput(shown) : '';
-  const preview = useTypstPreview(classicTemplate, data);
+  const preview = useTypstPreview(classicTemplate, shown ? toTemplateInput(shown) : '');
+  const pdf = usePdfDocument(userId, item);
   const comments = useComments(item?.id ?? null, showError);
+
   const compare = useCompare(library);
   const comparing = compare.isComparing && !edit.isEditing;
-  const rightData = comparing && compare.rightItem ? toTemplateInput(compare.rightItem.resume) : '';
-  const rightPreview = useTypstPreview(classicTemplate, rightData);
+  const right = comparing ? compare.rightItem : null;
+  const rightPreview = useTypstPreview(classicTemplate, right?.resume ? toTemplateInput(right.resume) : '');
+  const rightPdf = usePdfDocument(userId, right);
   const editionOptions = orderForRail(library).map((i) => ({ id: i.id, title: i.title }));
-  // Thumbnails render only once the main preview is up, so they never delay it.
-  const thumbnails = useThumbnails(library.items, preview.status === 'ready', classicTemplate);
+
+  // Thumbnails render only once the main view is up, so they never delay it.
+  const mainReady = item?.upload ? pdf.status !== 'loading' : preview.status === 'ready';
+  const thumbnails = useThumbnails(library.items, mainReady, classicTemplate, userId);
+  const uploader = useUpload(userId);
+
+  function blockedByUnsavedEdits(): boolean {
+    if (!edit.isDirty) return false;
+    showInfo('Save or discard your changes first.');
+    return true;
+  }
 
   function startEditing() {
+    if (item?.upload) {
+      showInfo(
+        item.upload.kind === 'latex'
+          ? 'LaTeX editing in the browser is coming soon. For now, edit it on your computer and upload it again.'
+          : 'This edition is an uploaded PDF. There’s nothing to edit.',
+      );
+      return;
+    }
     compare.stop();
     edit.start();
   }
@@ -75,46 +117,67 @@ export function StudioPage({ userId, email }: StudioPageProps) {
   async function addComment(anchorText: string, body: string) {
     await comments.add(anchorText, body, 1);
     setCommentsOpen(true);
-    showToast({ kind: 'info', text: 'Comment added.' });
+    showInfo('Comment added.');
   }
 
   function selectOther(id: string) {
-    if (id === library.currentId) return;
-    if (edit.isDirty) {
-      showToast({ kind: 'info', text: 'Save or discard your changes first.' });
-      return;
-    }
+    if (id === library.currentId || blockedByUnsavedEdits()) return;
     edit.cancel();
     setLibrary((l) => selectResume(l, id));
   }
 
-  const newResume = () => {
-    if (edit.isDirty) {
-      showToast({ kind: 'info', text: 'Save or discard your changes first.' });
-      return;
-    }
+  function newResume() {
+    if (blockedByUnsavedEdits()) return;
     edit.cancel();
     setLibrary((l) => addResume(l, 'Untitled resume', SAMPLE_RESUME, Date.now()));
-  };
+  }
+
+  async function handleUpload(read: () => Promise<IncomingFile[]>) {
+    if (blockedByUnsavedEdits()) return;
+    try {
+      const added = await uploader.upload(read);
+      edit.cancel();
+      setLibrary((l) => addUpload(l, added.id, added.title, added.upload, Date.now()));
+      showInfo(`Added “${added.title}”.`);
+    } catch (e: unknown) {
+      showError(`Upload failed: ${message(e, 'something went wrong.')}`);
+    }
+  }
 
   function handleDelete() {
     if (!item) return;
     const index = library.items.findIndex((i) => i.id === item.id);
     setLibrary((l) => deleteResume(l, item.id));
+    if (item.upload) {
+      const timer = setTimeout(() => {
+        pendingFileDeletes.current.delete(item.id);
+        deleteResumeFiles(userId, item.id).catch(() => {
+          // Leftover files are harmless: they're private and no edition points at them.
+        });
+      }, FILE_DELETE_DELAY_MS);
+      pendingFileDeletes.current.set(item.id, timer);
+    }
     showToast({
       kind: 'info',
       text: `Deleted “${item.title}”.`,
-      action: { label: 'Undo', run: () => setLibrary((l) => restoreResume(l, item, index)) },
+      action: {
+        label: 'Undo',
+        run: () => {
+          clearTimeout(pendingFileDeletes.current.get(item.id));
+          pendingFileDeletes.current.delete(item.id);
+          setLibrary((l) => restoreResume(l, item, index));
+        },
+      },
     });
   }
 
-  // Downloads always use the saved version, never an unsaved draft.
   async function handleDownload(format: DownloadFormat, fileName: string) {
     if (!item) return;
     try {
-      await downloadResume(item.resume, classicTemplate, format, fileName);
-    } catch (error: unknown) {
-      showToast({ kind: 'error', text: `Download failed: ${describeCompileError(error)}` });
+      if (item.resume) await downloadResume(item.resume, classicTemplate, format, fileName);
+      else await downloadUpload(userId, item, format, fileName);
+    } catch (e: unknown) {
+      showError(`Download failed: ${describeCompileError(e)}`);
     }
   }
 
@@ -127,10 +190,12 @@ export function StudioPage({ userId, email }: StudioPageProps) {
         onSelect={selectOther}
         onToggleFavorite={(id) => setLibrary((l) => toggleFavorite(l, id))}
         onNew={newResume}
-        account={<AccountMenu email={email} resumeCount={library.items.length} />}
+        onUpload={(files) => void handleUpload(() => readPickedFiles(files))}
+        isUploading={uploader.progress !== null}
+        account={<AccountMenu userId={userId} email={email} resumeCount={library.items.length} />}
         thumbnails={thumbnails}
       />
-      <main className="stage">
+      <DropZone disabled={!isLoaded || uploader.progress !== null} onDrop={(t) => void handleUpload(() => readDroppedItems(t))}>
         {item ? (
           <>
             <TopBar
@@ -139,17 +204,12 @@ export function StudioPage({ userId, email }: StudioPageProps) {
               compare={{ isOpen: comparing, onToggle: compare.toggle }}
               now={now}
               preview={preview}
-              edit={{
-                isEditing: edit.isEditing,
-                isDirty: edit.isDirty,
-                onEdit: startEditing,
-                onSave: edit.save,
-                onCancel: edit.cancel,
-              }}
+              edit={{ isEditing: edit.isEditing, isDirty: edit.isDirty, onEdit: startEditing, onSave: edit.save, onCancel: edit.cancel }}
               onRename={(title) => setLibrary((l) => renameResume(l, item.id, title, Date.now()))}
               onDuplicate={() => setLibrary((l) => duplicateResume(l, item.id, Date.now()))}
               onDelete={handleDelete}
-              downloadName={defaultFileName(item.resume)}
+              downloadName={item.resume ? defaultFileName(item.resume) : safeFileName(item.title)}
+              downloadFormats={item.resume ? FORMATS_STRUCTURED : uploadFormats(item)}
               onDownload={(format, fileName) => void handleDownload(format, fileName)}
             />
             <div className={`workspace ${edit.draft ? 'is-editing' : ''}`}>
@@ -159,19 +219,15 @@ export function StudioPage({ userId, email }: StudioPageProps) {
                 </div>
               )}
               <PreviewPane
-                preview={preview}
+                editionId={item.id}
+                source={sourceFor(item, preview, pdf)}
                 onComment={addComment}
                 compare={
-                  comparing && compare.rightItem
+                  right
                     ? {
-                        right: rightPreview,
+                        right: sourceFor(right, rightPreview, rightPdf),
                         leftPicker: { value: item.id, options: editionOptions, label: 'Left edition', onChange: selectOther },
-                        rightPicker: {
-                          value: compare.rightItem.id,
-                          options: editionOptions,
-                          label: 'Right edition',
-                          onChange: compare.setRightId,
-                        },
+                        rightPicker: { value: right.id, options: editionOptions, label: 'Right edition', onChange: compare.setRightId },
                       }
                     : undefined
                 }
@@ -189,17 +245,15 @@ export function StudioPage({ userId, email }: StudioPageProps) {
         ) : !isLoaded ? (
           <p className="studio-loading" aria-busy="true">Loading your resumes…</p>
         ) : (
-          (
-            <section className="empty" aria-labelledby="empty-heading">
-              <h1 id="empty-heading">No resumes yet</h1>
-              <p>Start one from our template. It's saved to your account.</p>
-              <button type="button" className="btn-primary" onClick={newResume}>
-                New resume
-              </button>
-            </section>
-          )
+          <section className="empty" aria-labelledby="empty-heading">
+            <h1 id="empty-heading">No resumes yet</h1>
+            <p>Start from our template, or drop a PDF or LaTeX project here.</p>
+            <button type="button" className="btn-primary" onClick={newResume}>
+              New resume
+            </button>
+          </section>
         )}
-      </main>
+      </DropZone>
       {item && commentsOpen && (
         <CommentsPanel
           comments={comments.comments}
@@ -207,6 +261,12 @@ export function StudioPage({ userId, email }: StudioPageProps) {
           onClear={() => void comments.clear()}
           onClose={() => setCommentsOpen(false)}
         />
+      )}
+      {uploader.progress && (
+        <div className="upload-progress" role="status" aria-live="polite">
+          <span>{uploader.progress.label}</span>
+          {uploader.progress.total > 0 && <progress value={uploader.progress.done} max={uploader.progress.total} />}
+        </div>
       )}
       <Toast toast={toast} onDismiss={dismissToast} />
     </div>

@@ -3,6 +3,7 @@ import { SAMPLE_RESUME } from '../resume/sample';
 import type { Library } from './types';
 import {
   addResume,
+  addUpload,
   currentResume,
   deleteResume,
   duplicateResume,
@@ -21,8 +22,8 @@ function lib(): Library {
   return {
     currentId: 'a',
     items: [
-      { id: 'a', title: 'General', favorite: false, updatedAt: NOW - 3000, resume: { ...SAMPLE_RESUME, id: 'a' } },
-      { id: 'b', title: 'Backend SWE', favorite: false, updatedAt: NOW - 1000, resume: { ...SAMPLE_RESUME, id: 'b' } },
+      { id: 'a', title: 'General', favorite: false, updatedAt: NOW - 3000, resume: { ...SAMPLE_RESUME, id: 'a' }, upload: null },
+      { id: 'b', title: 'Backend SWE', favorite: false, updatedAt: NOW - 1000, resume: { ...SAMPLE_RESUME, id: 'b' }, upload: null },
     ],
   };
 }
@@ -38,7 +39,7 @@ describe('library', () => {
     expect(next.items).toHaveLength(3);
     expect(next.currentId).toBe(next.items[2].id);
     expect(next.items[2]).toMatchObject({ title: 'New resume', favorite: false, updatedAt: NOW });
-    expect(next.items[2].resume.id).toBe(next.items[2].id);
+    expect(next.items[2].resume?.id).toBe(next.items[2].id);
     expect(before.items).toHaveLength(2);
   });
 
@@ -47,8 +48,8 @@ describe('library', () => {
     const copy = next.items.find((i) => i.title === 'Backend SWE copy');
     expect(copy).toBeDefined();
     expect(copy!.id).not.toBe('b');
-    expect(copy!.resume.id).toBe(copy!.id);
-    expect(copy!.resume.sections).toEqual(lib().items[1].resume.sections);
+    expect(copy!.resume?.id).toBe(copy!.id);
+    expect(copy!.resume?.sections).toEqual(lib().items[1].resume?.sections);
     expect(next.currentId).toBe(copy!.id);
   });
 
@@ -92,9 +93,9 @@ describe('library', () => {
   test('updateCurrent applies the update to the selected resume and bumps updatedAt', () => {
     const before = lib();
     const next = updateCurrent(before, (r) => ({ ...r, name: 'Sam Lee' }), NOW);
-    expect(next.items[0].resume.name).toBe('Sam Lee');
+    expect(next.items[0].resume?.name).toBe('Sam Lee');
     expect(next.items[0].updatedAt).toBe(NOW);
-    expect(before.items[0].resume.name).toBe('Jordan Rivera');
+    expect(before.items[0].resume?.name).toBe('Jordan Rivera');
     expect(next.items[1]).toBe(before.items[1]);
   });
 
@@ -113,5 +114,21 @@ describe('relativeTime', () => {
     [NOW - 2 * 86_400_000, '2 d ago'],
   ])('formats %i', (then, label) => {
     expect(relativeTime(then, NOW)).toBe(label);
+  });
+});
+
+describe('uploads', () => {
+  const upload = { kind: 'pdf' as const, files: [{ path: 'cv.pdf', size: 10 }], mainTex: null, pdfPath: 'cv.pdf' };
+
+  test('addUpload adds and selects an upload edition', () => {
+    const next = addUpload(lib(), 'u1', 'CV', upload, NOW);
+    expect(next.currentId).toBe('u1');
+    expect(next.items[2]).toMatchObject({ id: 'u1', title: 'CV', resume: null, upload });
+  });
+
+  test('uploads are not duplicated or content-edited', () => {
+    const withUpload = addUpload(lib(), 'u1', 'CV', upload, NOW);
+    expect(duplicateResume(withUpload, 'u1', NOW)).toBe(withUpload);
+    expect(updateCurrent(withUpload, (r) => ({ ...r, name: 'X' }), NOW)).toEqual(withUpload);
   });
 });

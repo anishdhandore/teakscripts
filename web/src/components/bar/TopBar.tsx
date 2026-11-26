@@ -35,6 +35,7 @@ interface TopBarProps {
   onDuplicate: () => void;
   onDelete: () => void;
   downloadName: string;
+  downloadFormats: readonly DownloadFormat[];
   onDownload: (format: DownloadFormat, fileName: string) => void;
 }
 
@@ -47,7 +48,7 @@ const PREVIEW_LABEL: Record<PreviewStatus, string> = {
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-export function TopBar({ item, comments, compare, now, preview, edit, onRename, onDuplicate, onDelete, downloadName, onDownload }: TopBarProps) {
+export function TopBar({ item, comments, compare, now, preview, edit, onRename, onDuplicate, onDelete, downloadName, downloadFormats, onDownload }: TopBarProps) {
   return (
     <header className={`bar ${edit.isEditing ? 'bar-editing' : ''}`}>
       <div className="bar-title">
@@ -59,9 +60,15 @@ export function TopBar({ item, comments, compare, now, preview, edit, onRename, 
             <span>edited {relativeTime(item.updatedAt, now)}</span>
           )}
           <span className="bar-sep" aria-hidden="true">·</span>
-          <span className={`dot dot-${preview.status}`} aria-hidden="true" />
-          {PREVIEW_LABEL[preview.status]}
-          {preview.status === 'ready' && preview.lastCompileMs !== null && ` in ${Math.round(preview.lastCompileMs)} ms`}
+          {item.upload ? (
+            <span>{item.upload.kind === 'latex' ? 'uploaded LaTeX project · view-only' : 'uploaded PDF · view-only'}</span>
+          ) : (
+            <>
+              <span className={`dot dot-${preview.status}`} aria-hidden="true" />
+              {PREVIEW_LABEL[preview.status]}
+              {preview.status === 'ready' && preview.lastCompileMs !== null && ` in ${Math.round(preview.lastCompileMs)} ms`}
+            </>
+          )}
         </p>
       </div>
 
@@ -91,13 +98,25 @@ export function TopBar({ item, comments, compare, now, preview, edit, onRename, 
           <button type="button" className="tool" aria-pressed={compare.isOpen} onClick={compare.onToggle} title="Compare two editions side by side">
             Compare
           </button>
-          <button type="button" className="tool" onClick={onDuplicate} title="Make a copy, e.g. to tailor for one job">
+          <button
+            type="button"
+            className="tool"
+            onClick={onDuplicate}
+            disabled={!!item.upload}
+            title={item.upload ? 'Uploads can\u2019t be duplicated yet' : 'Make a copy, e.g. to tailor for one job'}
+          >
             Duplicate
           </button>
           <button type="button" className="tool tool-danger" onClick={onDelete}>
             Delete
           </button>
-          <DownloadMenu key={item.id} defaultName={downloadName} disabled={!preview.svg} onDownload={onDownload} />
+          <DownloadMenu
+            key={item.id}
+            defaultName={downloadName}
+            disabled={!item.upload && !preview.svg}
+            formats={downloadFormats}
+            onDownload={onDownload}
+          />
         </div>
       )}
     </header>

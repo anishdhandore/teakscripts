@@ -5,7 +5,9 @@
     radial-gradient(ellipse at top, oklch(91% 0.016 78), transparent 60%),
     var(--surface);
 }
-.desk { overflow: auto; padding: 28px 28px; min-height: 0; }
+.desk { grid-row: 2; overflow: auto; padding: 28px 28px; min-height: 0; }
+/* The error banner gets its own row, so the desk always fills the rest and "fit" never feeds back on itself. */
+.desk-wrap > .preview-error { grid-row: 1; }
 .sheets { display: flex; justify-content: center; align-items: flex-start; gap: 24px; width: max-content; min-width: 100%; }
 .sheet-col { flex: none; }
 .sheet-label { display: block; height: 44px; }
@@ -58,3 +60,19 @@
   .desk { padding: 16px; }
   .zoombar { right: 16px; bottom: 16px; }
 }
+
+/* ---------- Uploaded PDFs (pdf.js canvas + selectable text layer) ---------- */
+.pdf-page { position: relative; }
+.pdf-page canvas { display: block; width: 100%; height: auto; }
+.textLayer {
+  position: absolute; inset: 0; overflow: clip; z-index: 0;
+  line-height: 1; text-align: initial; transform-origin: 0 0; text-size-adjust: none;
+  forced-color-adjust: none; caret-color: CanvasText;
+}
+.textLayer :is(span, br) { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0 0; }
+.textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) { z-index: 1; }
+.textLayer span.markedContent { top: 0; height: 0; }
+.textLayer ::selection { background: oklch(70% 0.1 230 / 0.35); }
+.textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: -1; cursor: default; user-select: none; }
+.pdf-failed { position: absolute; inset: auto 0 16px; text-align: center; font-size: var(--text-sm); color: var(--err); }
+.page-loading p { max-width: 34ch; padding: 0 16px; text-align: center; line-height: 1.5; }

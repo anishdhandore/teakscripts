@@ -3,15 +3,16 @@ import { toTemplateInput } from '../resume/ops';
 import { compilePdf } from '../typst/compiler';
 import { safeFileName, toPlainText } from './export';
 
-export type DownloadFormat = 'pdf' | 'docx' | 'txt';
+export type DownloadFormat = 'pdf' | 'docx' | 'txt' | 'zip';
 
 const MIME: Record<DownloadFormat, string> = {
   pdf: 'application/pdf',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   txt: 'text/plain;charset=utf-8',
+  zip: 'application/zip',
 };
 
-function save(data: BlobPart, format: DownloadFormat, fileName: string): void {
+export function save(data: BlobPart, format: DownloadFormat, fileName: string): void {
   const url = URL.createObjectURL(new Blob([data], { type: MIME[format] }));
   const a = Object.assign(document.createElement('a'), { href: url, download: `${safeFileName(fileName)}.${format}` });
   a.click();
@@ -24,6 +25,7 @@ export async function downloadResume(resume: Resume, template: string, format: D
     const pdf = await compilePdf({ template, data: toTemplateInput(resume) });
     return save(pdf as BlobPart, format, fileName);
   }
+  if (format === 'zip') throw new Error('Template resumes download as PDF, Word, or text.');
   if (format === 'docx') {
     const { toDocx } = await import('./docx');
     return save(await toDocx(resume), format, fileName);

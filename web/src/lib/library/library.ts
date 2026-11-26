@@ -1,6 +1,6 @@
 import { createId } from '../resume/ops';
 import type { Resume } from '../resume/types';
-import type { Library, LibraryItem } from './types';
+import type { Library, LibraryItem, UploadInfo } from './types';
 
 /** Pure, immutable operations on the user's resume library. */
 
@@ -20,7 +20,13 @@ function mapItem(library: Library, id: string, fn: (i: LibraryItem) => LibraryIt
 
 export function addResume(library: Library, title: string, content: Resume, now: number): Library {
   const id = createId();
-  const item: LibraryItem = { id, title, favorite: false, updatedAt: now, resume: { ...content, id } };
+  const item: LibraryItem = { id, title, favorite: false, updatedAt: now, resume: { ...content, id }, upload: null };
+  return { currentId: id, items: [...library.items, item] };
+}
+
+/** Adds an uploaded edition (its files are already stored under `id`) and selects it. */
+export function addUpload(library: Library, id: string, title: string, upload: UploadInfo, now: number): Library {
+  const item: LibraryItem = { id, title, favorite: false, updatedAt: now, resume: null, upload };
   return { currentId: id, items: [...library.items, item] };
 }
 
@@ -35,7 +41,8 @@ function nextCopyTitle(library: Library, title: string): string {
 
 export function duplicateResume(library: Library, id: string, now: number): Library {
   const source = library.items.find((i) => i.id === id);
-  if (!source) return library;
+  // Uploads can't be duplicated yet: their files would need copying in storage.
+  if (!source?.resume) return library;
   return addResume(library, nextCopyTitle(library, source.title), source.resume, now);
 }
 
@@ -71,7 +78,9 @@ export function toggleFavorite(library: Library, id: string): Library {
 
 export function updateCurrent(library: Library, update: (r: Resume) => Resume, now: number): Library {
   if (!library.currentId) return library;
-  return mapItem(library, library.currentId, (i) => ({ ...i, resume: update(i.resume), updatedAt: now }));
+  return mapItem(library, library.currentId, (i) =>
+    i.resume ? { ...i, resume: update(i.resume), updatedAt: now } : i,
+  );
 }
 
 /** Favorites first, then the most recently edited. */

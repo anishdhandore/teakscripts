@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { supabase } from '../../lib/supabase/client';
 import { deleteMyAccount } from '../../lib/supabase/resumeRepository';
+import { deleteAllUserFiles } from '../../lib/supabase/fileStorage';
 
 interface AccountMenuProps {
+  userId: string;
   email: string;
   resumeCount: number;
 }
@@ -11,7 +13,7 @@ interface AccountMenuProps {
 const CONFIRM_WORD = 'DELETE';
 
 /** Signed-in user's email, sign out, and permanent account deletion (typed confirmation). */
-export function AccountMenu({ email, resumeCount }: AccountMenuProps) {
+export function AccountMenu({ userId, email, resumeCount }: AccountMenuProps) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -29,6 +31,8 @@ export function AccountMenu({ email, resumeCount }: AccountMenuProps) {
     setBusy(true);
     setError(null);
     try {
+      // Uploaded files live in storage, not the database, so remove them before the account.
+      await deleteAllUserFiles(userId);
       await deleteMyAccount();
       navigate('/', { replace: true });
       // The account no longer exists on the server, so only clear this browser's session.

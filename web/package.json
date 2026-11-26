@@ -16,7 +16,9 @@
     "@myriaddreamin/typst.ts": "0.7.0",
     "@supabase/supabase-js": "^2.109.0",
     "docx": "^9.16.0",
+    "fflate": "^0.8.3",
     "idb-keyval": "^6.3.0",
+    "pdfjs-dist": "^4.10.38",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^7.18.7"

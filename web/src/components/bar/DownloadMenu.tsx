@@ -5,6 +5,8 @@ interface DownloadMenuProps {
   /** Pre-filled file name (without extension). */
   defaultName: string;
   disabled: boolean;
+  /** Formats offered for this edition, in menu order. */
+  formats: readonly DownloadFormat[];
   onDownload: (format: DownloadFormat, fileName: string) => void;
 }
 
@@ -12,10 +14,11 @@ const FORMATS: readonly { format: DownloadFormat; label: string; hint: string }[
   { format: 'pdf', label: 'PDF', hint: 'the designed original' },
   { format: 'docx', label: 'Word', hint: '.docx — editable text' },
   { format: 'txt', label: 'Plain text', hint: '.txt — paste into ATS boxes' },
+  { format: 'zip', label: 'LaTeX source', hint: '.zip — the whole project' },
 ];
 
 /** The studio's "Download ▾" menu: a file name, then PDF, Word, or plain text. */
-export function DownloadMenu({ defaultName, disabled, onDownload }: DownloadMenuProps) {
+export function DownloadMenu({ defaultName, disabled, formats, onDownload }: DownloadMenuProps) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(defaultName);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -47,6 +50,8 @@ export function DownloadMenu({ defaultName, disabled, onDownload }: DownloadMenu
     onDownload(format, name.trim() || defaultName);
   }
 
+  const options = FORMATS.filter((f) => formats.includes(f.format));
+
   return (
     <div className="dl-wrap" ref={wrapRef}>
       <button
@@ -54,7 +59,7 @@ export function DownloadMenu({ defaultName, disabled, onDownload }: DownloadMenu
         className="btn-primary"
         aria-haspopup="menu"
         aria-expanded={open}
-        disabled={disabled}
+        disabled={disabled || formats.length === 0}
         onClick={toggle}
       >
         Download <span aria-hidden="true">▾</span>
@@ -71,14 +76,14 @@ export function DownloadMenu({ defaultName, disabled, onDownload }: DownloadMenu
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
+                if (e.key === 'Enter' && options[0]) {
                   e.preventDefault();
-                  pick('pdf');
+                  pick(options[0].format);
                 }
               }}
             />
           </label>
-          {FORMATS.map((f) => (
+          {options.map((f) => (
             <button key={f.format} type="button" role="menuitem" onClick={() => pick(f.format)}>
               {f.label}
               <small>{f.hint}</small>

@@ -23,7 +23,7 @@ function isItem(v: unknown): v is LibraryItem {
  */
 async function withAccountId(item: LibraryItem, userId: string): Promise<LibraryItem> {
   const id = await stableUuid(`${userId}:local:${item.id}`);
-  return { ...item, id, resume: { ...item.resume, id } };
+  return { ...item, id, resume: item.resume ? { ...item.resume, id } : null, upload: null };
 }
 
 export async function readLocalResumes(userId: string, now: number): Promise<LibraryItem[]> {
@@ -35,7 +35,7 @@ export async function readLocalResumes(userId: string, now: number): Promise<Lib
     }
     const legacy: unknown = await get(LEGACY_KEY);
     if (isResume(legacy)) {
-      return [await withAccountId({ id: legacy.id, title: 'My resume', favorite: false, updatedAt: now, resume: legacy }, userId)];
+      return [await withAccountId({ id: legacy.id, title: 'My resume', favorite: false, updatedAt: now, resume: legacy, upload: null }, userId)];
     }
   } catch {
     // Storage blocked or unavailable: nothing to import.

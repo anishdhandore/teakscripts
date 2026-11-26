@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { SaveStatus } from '../../hooks/useCloudLibrary';
 import { orderForRail, relativeTime } from '../../lib/library/library';
+import { AddMenu } from './AddMenu';
 import type { Library } from '../../lib/library/types';
 
 interface RailProps {
@@ -10,6 +11,8 @@ interface RailProps {
   onSelect: (id: string) => void;
   onToggleFavorite: (id: string) => void;
   onNew: () => void;
+  onUpload: (files: FileList) => void;
+  isUploading: boolean;
   account: ReactNode;
   /** Page images by resume id; missing ones show a placeholder. */
   thumbnails: Record<string, string>;
@@ -22,7 +25,7 @@ const SAVE_LABEL: Record<SaveStatus, string> = {
   error: "Couldn't save. Retrying…",
 };
 
-export function Rail({ library, now, saveStatus, onSelect, onToggleFavorite, onNew, account, thumbnails }: RailProps) {
+export function Rail({ library, now, saveStatus, onSelect, onToggleFavorite, onNew, onUpload, isUploading, account, thumbnails }: RailProps) {
   const items = orderForRail(library);
   return (
     <aside className="rail">
@@ -36,9 +39,7 @@ export function Rail({ library, now, saveStatus, onSelect, onToggleFavorite, onN
 
       <div className="rail-label">
         <span id="editions-label">Editions</span>
-        <button type="button" className="add-btn" onClick={onNew} aria-label="New resume" title="New resume">
-          +
-        </button>
+        <AddMenu disabled={isUploading} onNew={onNew} onFiles={onUpload} />
       </div>
 
       <nav className="gallery" aria-labelledby="editions-label">
@@ -50,6 +51,7 @@ export function Rail({ library, now, saveStatus, onSelect, onToggleFavorite, onN
                 <button type="button" className="edition-select" onClick={() => onSelect(item.id)}>
                   <span className={`thumb ${thumbnails[item.id] ? '' : 'pending'}`} aria-hidden="true">
                     {thumbnails[item.id] && <img src={thumbnails[item.id]} alt="" width={46} height={60} />}
+                    {item.upload && <span className="thumb-tag">{item.upload.kind === 'latex' ? 'TeX' : 'PDF'}</span>}
                   </span>
                   <span className="edition-body">
                     <span className="edition-name">{item.title}</span>
