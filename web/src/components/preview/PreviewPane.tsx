@@ -1,8 +1,10 @@
-import { useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { SelectionCommenter } from '../comments/SelectionCommenter';
 import { useZoom } from '../../hooks/useZoom';
 import { ZOOM_MAX, ZOOM_MIN } from '../../lib/preview/zoom';
-import { Sheet, type EditionPicker, type SheetSource } from './Sheet';
+import { Pager } from './Pager';
+import { Sheet, type EditionPicker } from './Sheet';
+import { pageCountOf, type SheetSource } from './sheetSource';
 import { ZoomBar } from './ZoomBar';
 
 export interface CompareView {
@@ -18,7 +20,7 @@ interface PreviewPaneProps {
   /** When set, two editions are shown side by side, as in the studio's Compare. */
   compare?: CompareView;
   /** When set, selecting text on the (left) page offers "+ Comment". */
-  onComment?: (anchorText: string, body: string) => Promise<void>;
+  onComment?: (anchorText: string, body: string, page: number) => Promise<void>;
 }
 
 function errorOf(source: SheetSource | undefined): string | null {
@@ -31,6 +33,12 @@ export function PreviewPane({ editionId, source, compare, onComment }: PreviewPa
   const zoom = useZoom(deskRef, compare ? 2 : 1);
   const error = errorOf(source) ?? errorOf(compare?.right);
 
+  // As in the studio, switching editions goes back to page 1.
+  const [paging, setPaging] = useState({ editionId, page: 1 });
+  const count = Math.max(pageCountOf(source), compare ? pageCountOf(compare.right) : 1);
+  const page = Math.min(paging.editionId === editionId ? paging.page : 1, count);
+  const goTo = useCallback((next: number) => setPaging({ editionId, page: next }), [editionId]);
+
   return (
     <section className="desk-wrap" aria-label={compare ? 'Compare editions' : 'Resume preview'}>
       {error && (
@@ -40,11 +48,14 @@ export function PreviewPane({ editionId, source, compare, onComment }: PreviewPa
       )}
       <div className="desk" ref={deskRef}>
         <div className={`sheets ${compare ? 'is-compare' : ''}`}>
-          <Sheet source={source} width={zoom.pageWidth} pageNumber={1} pageRef={pageRef} picker={compare?.leftPicker} />
-          {compare && <Sheet source={compare.right} width={zoom.pageWidth} pageNumber={1} picker={compare.rightPicker} />}
+          <Sheet source={source} width={zoom.pageWidth} pageNumber={page} pageRef={pageRef} picker={compare?.leftPicker} />
+          {compare && <Sheet source={compare.right} width={zoom.pageWidth} pageNumber={page} picker={compare.rightPicker} />}
         </div>
       </div>
-      {onComment && <SelectionCommenter key={editionId} targetRef={pageRef} onSubmit={onComment} />}
+      {onComment && (
+        <SelectionCommenter key={editionId} targetRef={pageRef} onSubmit={(anchor, body) => onComment(anchor, body, page)} />
+      )}
+      <Pager page={page} count={count} onChange={goTo} />
       <ZoomBar
         percent={Math.round(zoom.zoom * 100)}
         canZoomIn={zoom.zoom < ZOOM_MAX}

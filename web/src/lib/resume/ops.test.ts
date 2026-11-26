@@ -82,6 +82,7 @@ describe('toTemplateInput', () => {
     const json = JSON.parse(toTemplateInput(messy));
     expect(json.name).toBe('Jordan Rivera');
     expect(json.contact).toEqual(['a@b.com']);
+    expect(json.contactLinks).toEqual(['mailto:a@b.com']);
     expect(json.sections[0].entries).toEqual([
       { title: 'Acme', subtitle: '', meta: '', bullets: ['Did X'] },
     ]);

@@ -4,7 +4,7 @@ import { TopBar } from '../../components/bar/TopBar';
 import { CommentsPanel } from '../../components/comments/CommentsPanel';
 import { ResumeEditor } from '../../components/editor/ResumeEditor';
 import { PreviewPane } from '../../components/preview/PreviewPane';
-import type { SheetSource } from '../../components/preview/Sheet';
+import type { SheetSource } from '../../components/preview/sheetSource';
 import { Rail } from '../../components/rail/Rail';
 import { Toast, type ToastMessage } from '../../components/ui/Toast';
 import { DropZone } from '../../components/upload/DropZone';
@@ -114,8 +114,8 @@ export function StudioPage({ userId, email }: StudioPageProps) {
     edit.start();
   }
 
-  async function addComment(anchorText: string, body: string) {
-    await comments.add(anchorText, body, 1);
+  async function addComment(anchorText: string, body: string, page: number) {
+    await comments.add(anchorText, body, page);
     setCommentsOpen(true);
     showInfo('Comment added.');
   }

@@ -33,10 +33,16 @@
   ]
 ]
 
+// Contact lines that are emails, phones, or websites are clickable (links computed in the app).
+#let contact-item(i, c) = {
+  let url = r.at("contactLinks", default: ()).at(i, default: "")
+  if url != "" { link(url, c) } else { c }
+}
+
 #align(center)[
   #text(weight: "light", size: 33pt, r.name)
   #v(-20pt)
-  #meta-text(r.contact.join("   |   "))
+  #meta-text(r.contact.enumerate().map(((i, c)) => contact-item(i, c)).join("   |   "))
 ]
 #v(-4pt)
 #line(length: 100%, stroke: 0.5pt + luma(180))

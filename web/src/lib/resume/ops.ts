@@ -1,3 +1,4 @@
+import { contactLink } from '../preview/pages';
 import type { Entry, EntryTextField, Resume, Section } from './types';
 
 /** Pure, immutable updates to a resume. Every function returns a new object. */
@@ -65,9 +66,12 @@ function isEmptyEntry(e: Entry): boolean {
  * can't break or inject into the template.
  */
 export function toTemplateInput(resume: Resume): string {
+  const contact = clean(resume.contact);
   return JSON.stringify({
     name: resume.name.trim(),
-    contact: clean(resume.contact),
+    contact,
+    // Parallel to `contact`: a safe mailto:/tel:/https: link, or "" when the line isn't one.
+    contactLinks: contact.map((c) => contactLink(c) ?? ''),
     sections: resume.sections.map((s) => ({
       heading: s.heading.trim(),
       column: s.column,

@@ -76,3 +76,28 @@
 .textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: -1; cursor: default; user-select: none; }
 .pdf-failed { position: absolute; inset: auto 0 16px; text-align: center; font-size: var(--text-sm); color: var(--err); }
 .page-loading p { max-width: 34ch; padding: 0 16px; text-align: center; line-height: 1.5; }
+
+/* Show one Typst page at a time; the SVG holds them all stacked. */
+.page svg { overflow: hidden !important; }
+
+/* ---------- Clickable links on uploaded PDFs (the studio's link layer) ---------- */
+.linklayer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.linklayer a { position: absolute; pointer-events: auto; border-radius: 2px; }
+.linklayer a:hover { background: oklch(70% 0.1 230 / 0.15); outline: 1px solid oklch(60% 0.12 230 / 0.4); }
+
+/* ---------- Pager (as in the studio) ---------- */
+.pager {
+  position: absolute; left: 50%; bottom: 22px; z-index: 4; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+  border: 1px solid var(--line); border-radius: 99px;
+  background: oklch(99% 0 0 / 0.82); backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px -12px oklch(30% 0.02 60 / 0.4);
+}
+.page-btn {
+  width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent;
+  font-size: 20px; line-height: 1; color: var(--ink-soft); cursor: pointer;
+  transition: background var(--duration-fast), color var(--duration-fast);
+}
+.page-btn:hover:not(:disabled) { background: var(--paper-deep); color: var(--accent); }
+.page-btn:disabled { opacity: 0.3; cursor: default; }
+.page-count { min-width: 44px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ink-soft); }

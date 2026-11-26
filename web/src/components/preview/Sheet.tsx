@@ -1,7 +1,8 @@
 import type { Ref } from 'react';
-import type { PdfState } from '../../hooks/usePdfDocument';
 import type { PreviewState } from '../../hooks/useTypstPreview';
+import { svgPage, svgPageCount } from '../../lib/preview/pages';
 import { PdfPage } from './PdfPage';
+import type { SheetSource } from './sheetSource';
 
 export interface EditionPicker {
   readonly value: string;
@@ -10,10 +11,6 @@ export interface EditionPicker {
   readonly onChange: (id: string) => void;
 }
 
-/** What a sheet shows: a resume built from the template (SVG), or an uploaded PDF. */
-export type SheetSource =
-  | { readonly kind: 'svg'; readonly preview: PreviewState }
-  | { readonly kind: 'pdf'; readonly pdf: PdfState; readonly isLatex: boolean };
 
 interface SheetProps {
   source: SheetSource;
@@ -27,7 +24,7 @@ function Placeholder({ children }: { children: React.ReactNode }) {
   return <div className="page page-loading" aria-busy="true"><p>{children}</p></div>;
 }
 
-function SvgPage({ preview, pageRef }: { preview: PreviewState; pageRef?: Ref<HTMLDivElement> }) {
+function SvgPage({ preview, pageNumber, pageRef }: { preview: PreviewState; pageNumber: number; pageRef?: Ref<HTMLDivElement> }) {
   if (!preview.svg) {
     return <Placeholder>{preview.status === 'error' ? 'The preview failed to load.' : 'Loading the compiler… (first visit only)'}</Placeholder>;
   }
@@ -36,14 +33,17 @@ function SvgPage({ preview, pageRef }: { preview: PreviewState; pageRef?: Ref<HT
     <div
       ref={pageRef}
       className={`page ${preview.status === 'compiling' ? 'is-compiling' : ''}`}
-      dangerouslySetInnerHTML={{ __html: preview.svg }}
+      dangerouslySetInnerHTML={{ __html: svgPageCount(preview.svg) > 1 ? svgPage(preview.svg, pageNumber) : preview.svg }}
     />
   );
 }
 
 function UploadPage({ source, pageNumber, width, pageRef }: { source: Extract<SheetSource, { kind: 'pdf' }>; pageNumber: number; width: number; pageRef?: Ref<HTMLDivElement> }) {
   const { pdf, isLatex } = source;
-  if (pdf.doc) return <PdfPage doc={pdf.doc} pageNumber={pageNumber} width={width} pageRef={pageRef} />;
+  if (pdf.doc) {
+    const page = Math.min(pageNumber, pdf.doc.numPages);
+    return <PdfPage doc={pdf.doc} pageNumber={page} width={width} pageRef={pageRef} />;
+  }
   if (pdf.status === 'missing') {
     return (
       <Placeholder>
@@ -71,7 +71,7 @@ export function Sheet({ source, width, pageNumber, pageRef, picker }: SheetProps
         </label>
       )}
       {source.kind === 'svg' ? (
-        <SvgPage preview={source.preview} pageRef={pageRef} />
+        <SvgPage preview={source.preview} pageNumber={pageNumber} pageRef={pageRef} />
       ) : (
         <UploadPage source={source} pageNumber={pageNumber} width={width} pageRef={pageRef} />
       )}

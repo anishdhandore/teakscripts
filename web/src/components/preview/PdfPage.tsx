@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
-import type { PdfDocument } from '../../lib/pdf/pdf';
+import type { PdfDocument, PdfLink } from '../../lib/pdf/pdf';
 
 interface PdfPageProps {
   doc: PdfDocument;
@@ -15,6 +15,7 @@ export function PdfPage({ doc, pageNumber, width, pageRef }: PdfPageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [links, setLinks] = useState<readonly PdfLink[]>([]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -28,8 +29,11 @@ export function PdfPage({ doc, pageNumber, width, pageRef }: PdfPageProps) {
         if (stale) return;
         const job = await renderPdfPage(doc, pageNumber, canvas, textRef.current, width);
         cancel = job.cancel;
-        await job.done;
-        if (!stale) setFailed(null);
+        const found = await job.done;
+        if (!stale) {
+          setLinks(found);
+          setFailed(null);
+        }
       } catch (e: unknown) {
         const name = e instanceof Error ? e.name : '';
         if (!stale && name !== 'RenderingCancelledException') setFailed('This page couldn’t be drawn.');
@@ -46,6 +50,20 @@ export function PdfPage({ doc, pageNumber, width, pageRef }: PdfPageProps) {
     <div ref={pageRef} className="page pdf-page">
       <canvas ref={canvasRef} />
       <div ref={textRef} className="textLayer" />
+      <div className="linklayer">
+        {links.map((l, i) => (
+          <a
+            key={`${l.url}-${i}`}
+            href={l.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={l.url}
+            style={{ left: l.left, top: l.top, width: l.width, height: l.height }}
+          >
+            <span className="visually-hidden">{l.url}</span>
+          </a>
+        ))}
+      </div>
       {failed && <p className="pdf-failed">{failed}</p>}
     </div>
   );
