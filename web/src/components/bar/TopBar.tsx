@@ -2,6 +2,8 @@ import type { PreviewState, PreviewStatus } from '../../hooks/useTypstPreview';
 import { relativeTime } from '../../lib/library/library';
 import type { LibraryItem } from '../../lib/library/types';
 import { EditableTitle } from './EditableTitle';
+import { DownloadMenu } from './DownloadMenu';
+import type { DownloadFormat } from '../../lib/export/download';
 
 interface EditControls {
   isEditing: boolean;
@@ -32,7 +34,8 @@ interface TopBarProps {
   onRename: (title: string) => void;
   onDuplicate: () => void;
   onDelete: () => void;
-  onDownload: () => void;
+  downloadName: string;
+  onDownload: (format: DownloadFormat, fileName: string) => void;
 }
 
 const PREVIEW_LABEL: Record<PreviewStatus, string> = {
@@ -44,7 +47,7 @@ const PREVIEW_LABEL: Record<PreviewStatus, string> = {
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-export function TopBar({ item, comments, compare, now, preview, edit, onRename, onDuplicate, onDelete, onDownload }: TopBarProps) {
+export function TopBar({ item, comments, compare, now, preview, edit, onRename, onDuplicate, onDelete, downloadName, onDownload }: TopBarProps) {
   return (
     <header className={`bar ${edit.isEditing ? 'bar-editing' : ''}`}>
       <div className="bar-title">
@@ -94,9 +97,7 @@ export function TopBar({ item, comments, compare, now, preview, edit, onRename, 
           <button type="button" className="tool tool-danger" onClick={onDelete}>
             Delete
           </button>
-          <button type="button" className="btn-primary" onClick={onDownload} disabled={!preview.svg}>
-            Download PDF
-          </button>
+          <DownloadMenu key={item.id} defaultName={downloadName} disabled={!preview.svg} onDownload={onDownload} />
         </div>
       )}
     </header>

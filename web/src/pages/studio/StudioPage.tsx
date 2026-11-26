@@ -27,20 +27,9 @@ import {
 import type { Resume } from '../../lib/resume/types';
 import { toTemplateInput } from '../../lib/resume/ops';
 import { SAMPLE_RESUME } from '../../lib/resume/sample';
-import { compilePdf, describeCompileError } from '../../lib/typst/compiler';
+import { describeCompileError } from '../../lib/typst/compiler';
+import { defaultFileName, downloadResume, type DownloadFormat } from '../../lib/export/download';
 import classicTemplate from '../../templates/classic.typ?raw';
-
-function downloadBytes(bytes: Uint8Array, filename: string): void {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function fileNameFor(name: string): string {
-  const base = name.trim().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '');
-  return `${base || 'Resume'}_Resume.pdf`;
-}
 
 let toastSeq = 0;
 
@@ -67,7 +56,6 @@ export function StudioPage({ userId, email }: StudioPageProps) {
   // In edit mode the preview shows the draft; downloads always use the saved version.
   const shown = edit.draft ?? item?.resume ?? null;
   const data = shown ? toTemplateInput(shown) : '';
-  const savedData = item ? toTemplateInput(item.resume) : '';
   const preview = useTypstPreview(classicTemplate, data);
   const comments = useComments(item?.id ?? null, showError);
   const compare = useCompare(library);
@@ -117,10 +105,11 @@ export function StudioPage({ userId, email }: StudioPageProps) {
     });
   }
 
-  async function handleDownload() {
+  // Downloads always use the saved version, never an unsaved draft.
+  async function handleDownload(format: DownloadFormat, fileName: string) {
     if (!item) return;
     try {
-      downloadBytes(await compilePdf({ template: classicTemplate, data: savedData }), fileNameFor(item.resume.name));
+      await downloadResume(item.resume, classicTemplate, format, fileName);
     } catch (error: unknown) {
       showToast({ kind: 'error', text: `Download failed: ${describeCompileError(error)}` });
     }
@@ -156,7 +145,8 @@ export function StudioPage({ userId, email }: StudioPageProps) {
               onRename={(title) => setLibrary((l) => renameResume(l, item.id, title, Date.now()))}
               onDuplicate={() => setLibrary((l) => duplicateResume(l, item.id, Date.now()))}
               onDelete={handleDelete}
-              onDownload={handleDownload}
+              downloadName={defaultFileName(item.resume)}
+              onDownload={(format, fileName) => void handleDownload(format, fileName)}
             />
             <div className={`workspace ${edit.draft ? 'is-editing' : ''}`}>
               {edit.draft && (
