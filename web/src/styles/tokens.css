@@ -1,0 +1,37 @@
+/* Resumelo design tokens: the studio's warm paper-and-ink palette. */
+:root {
+  --paper: oklch(95.5% 0.012 85);
+  --paper-deep: oklch(92% 0.014 80);
+  --surface: oklch(89% 0.016 75);
+  --surface-shade: oklch(85% 0.02 70);
+  --ink: oklch(24% 0.02 60);
+  --ink-soft: oklch(42% 0.02 60);
+  --ink-faint: oklch(58% 0.018 65);
+  --line: oklch(82% 0.02 70);
+  --accent: oklch(48% 0.13 30); /* oxblood */
+  --accent-bright: oklch(56% 0.15 32);
+  --gold: oklch(70% 0.1 80);
+  --ok: oklch(55% 0.12 150);
+  --err: oklch(52% 0.18 28);
+  --field: oklch(98% 0.006 85);
+
+  --display: 'Fraunces', Georgia, serif;
+  --ui: 'Hanken Grotesk', ui-sans-serif, -apple-system, sans-serif;
+
+  --text-xs: 0.72rem;
+  --text-sm: 0.84rem;
+  --text-base: 0.94rem;
+  --text-lg: 1.35rem;
+  --text-xl: 1.6rem;
+
+  --bar-h: 68px;
+  --editor-w: clamp(340px, 34vw, 480px);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+
+  --duration-fast: 150ms;
+  --duration-normal: 300ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --shadow-page: 0 1px 2px oklch(30% 0.03 60 / 0.12), 0 18px 40px -12px oklch(30% 0.04 60 / 0.35);
+}
