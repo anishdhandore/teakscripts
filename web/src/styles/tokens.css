@@ -24,8 +24,9 @@
   --text-lg: 1.35rem;
   --text-xl: 1.6rem;
 
-  --bar-h: 68px;
-  --editor-w: clamp(340px, 34vw, 480px);
+  --bar-h: 76px;
+  --rail-w: 264px;
+  --editor-w: clamp(320px, 30vw, 440px);
   --radius-sm: 6px;
   --radius-md: 10px;
 

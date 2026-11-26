@@ -1,26 +1,28 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { TopBar } from './components/bar/TopBar';
 import { ResumeEditor } from './components/editor/ResumeEditor';
 import { PreviewPane } from './components/preview/PreviewPane';
-import { useStoredResume, type SaveStatus } from './hooks/useStoredResume';
-import { useTypstPreview, type PreviewStatus } from './hooks/useTypstPreview';
+import { Rail } from './components/rail/Rail';
+import { Toast, type ToastMessage } from './components/ui/Toast';
+import { useLibrary } from './hooks/useLibrary';
+import { useNow } from './hooks/useNow';
+import { useTypstPreview } from './hooks/useTypstPreview';
+import {
+  addResume,
+  currentItem,
+  deleteResume,
+  duplicateResume,
+  renameResume,
+  restoreResume,
+  selectResume,
+  toggleFavorite,
+  updateCurrent,
+} from './lib/library/library';
+import type { Resume } from './lib/resume/types';
 import { toTemplateInput } from './lib/resume/ops';
 import { SAMPLE_RESUME } from './lib/resume/sample';
 import { compilePdf, describeCompileError } from './lib/typst/compiler';
 import classicTemplate from './templates/classic.typ?raw';
-
-const SAVE_LABEL: Record<SaveStatus, string> = {
-  loading: 'Opening…',
-  saving: 'Saving…',
-  saved: 'Saved in this browser',
-  error: "Couldn't save — changes are only in this tab",
-};
-
-const PREVIEW_LABEL: Record<PreviewStatus, string> = {
-  loading: 'Loading compiler',
-  compiling: 'Updating',
-  ready: 'Up to date',
-  error: 'Error',
-};
 
 function downloadBytes(bytes: Uint8Array, filename: string): void {
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
@@ -34,50 +36,87 @@ function fileNameFor(name: string): string {
   return `${base || 'Resume'}_Resume.pdf`;
 }
 
+let toastSeq = 0;
+
 export default function App() {
-  const { resume, setResume, saveStatus } = useStoredResume(SAMPLE_RESUME);
-  const data = toTemplateInput(resume);
+  const { library, setLibrary, saveStatus, isLoaded } = useLibrary();
+  const now = useNow();
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
+  const showToast = (t: Omit<ToastMessage, 'id'>) => setToast({ ...t, id: ++toastSeq });
+
+  const item = currentItem(library);
+  const data = item ? toTemplateInput(item.resume) : '';
   const preview = useTypstPreview(classicTemplate, data);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const newResume = () => setLibrary((l) => addResume(l, 'Untitled resume', SAMPLE_RESUME, Date.now()));
+
+  function handleDelete() {
+    if (!item) return;
+    const index = library.items.findIndex((i) => i.id === item.id);
+    setLibrary((l) => deleteResume(l, item.id));
+    showToast({
+      kind: 'info',
+      text: `Deleted “${item.title}”.`,
+      action: { label: 'Undo', run: () => setLibrary((l) => restoreResume(l, item, index)) },
+    });
+  }
 
   async function handleDownload() {
-    setDownloadError(null);
+    if (!item) return;
     try {
-      downloadBytes(await compilePdf({ template: classicTemplate, data }), fileNameFor(resume.name));
+      downloadBytes(await compilePdf({ template: classicTemplate, data }), fileNameFor(item.resume.name));
     } catch (error: unknown) {
-      setDownloadError(describeCompileError(error));
+      showToast({ kind: 'error', text: `Download failed: ${describeCompileError(error)}` });
     }
   }
 
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">R</span>
-          <span className="brand-name">Resumelo</span>
-        </div>
-        <p className="status" aria-live="polite">
-          <span className={`dot dot-${preview.status}`} aria-hidden="true" />
-          {PREVIEW_LABEL[preview.status]}
-          {preview.lastCompileMs !== null && preview.status === 'ready' && ` · ${Math.round(preview.lastCompileMs)} ms`}
-          <span className="status-sep" aria-hidden="true">/</span>
-          {SAVE_LABEL[saveStatus]}
-        </p>
-        <button type="button" className="btn-primary" onClick={handleDownload} disabled={!preview.svg}>
-          Download PDF
-        </button>
-      </header>
-      {downloadError && (
-        <p className="banner-error" role="alert">
-          Download failed: {downloadError}
-        </p>
-      )}
-      <main className="workspace">
-        <aside className="editor-pane">
-          <ResumeEditor resume={resume} onChange={(update) => setResume((r) => update(r))} />
-        </aside>
-        <PreviewPane preview={preview} />
+      <Rail
+        library={library}
+        now={now}
+        saveStatus={saveStatus}
+        onSelect={(id) => setLibrary((l) => selectResume(l, id))}
+        onToggleFavorite={(id) => setLibrary((l) => toggleFavorite(l, id))}
+        onNew={newResume}
+      />
+      <main className="stage">
+        {item ? (
+          <>
+            <TopBar
+              item={item}
+              now={now}
+              preview={preview}
+              onRename={(title) => setLibrary((l) => renameResume(l, item.id, title, Date.now()))}
+              onDuplicate={() => setLibrary((l) => duplicateResume(l, item.id, Date.now()))}
+              onDelete={handleDelete}
+              onDownload={handleDownload}
+            />
+            <div className="workspace">
+              <div className="editor-pane">
+                <ResumeEditor
+                  key={item.id}
+                  resume={item.resume}
+                  onChange={(update: (r: Resume) => Resume) => setLibrary((l) => updateCurrent(l, update, Date.now()))}
+                />
+              </div>
+              <PreviewPane preview={preview} />
+            </div>
+          </>
+        ) : (
+          isLoaded && (
+            <section className="empty" aria-labelledby="empty-heading">
+              <h1 id="empty-heading">No resumes yet</h1>
+              <p>Start one from our template. It's saved in this browser as you type.</p>
+              <button type="button" className="btn-primary" onClick={newResume}>
+                New resume
+              </button>
+            </section>
+          )
+        )}
       </main>
+      <Toast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }

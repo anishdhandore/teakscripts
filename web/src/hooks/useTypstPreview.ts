@@ -22,6 +22,7 @@ export function useTypstPreview(template: string, data: string): PreviewState {
 
   useEffect(() => {
     const ticket = ++latest.current;
+    if (!data) return;
     const timer = setTimeout(async () => {
       setState((s) => ({ ...s, status: s.svg ? 'compiling' : 'loading' }));
       const started = performance.now();
