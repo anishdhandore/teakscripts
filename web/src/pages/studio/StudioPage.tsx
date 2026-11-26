@@ -8,6 +8,7 @@ import { useCloudLibrary } from '../../hooks/useCloudLibrary';
 import { useEditSession } from '../../hooks/useEditSession';
 import { useComments } from '../../hooks/useComments';
 import { useCompare } from '../../hooks/useCompare';
+import { useThumbnails } from '../../hooks/useThumbnails';
 import { CommentsPanel } from '../../components/comments/CommentsPanel';
 import { AccountMenu } from '../../components/account/AccountMenu';
 import { useNow } from '../../hooks/useNow';
@@ -63,6 +64,8 @@ export function StudioPage({ userId, email }: StudioPageProps) {
   const rightData = comparing && compare.rightItem ? toTemplateInput(compare.rightItem.resume) : '';
   const rightPreview = useTypstPreview(classicTemplate, rightData);
   const editionOptions = orderForRail(library).map((i) => ({ id: i.id, title: i.title }));
+  // Thumbnails render only once the main preview is up, so they never delay it.
+  const thumbnails = useThumbnails(library.items, preview.status === 'ready', classicTemplate);
 
   function startEditing() {
     compare.stop();
@@ -125,6 +128,7 @@ export function StudioPage({ userId, email }: StudioPageProps) {
         onToggleFavorite={(id) => setLibrary((l) => toggleFavorite(l, id))}
         onNew={newResume}
         account={<AccountMenu email={email} resumeCount={library.items.length} />}
+        thumbnails={thumbnails}
       />
       <main className="stage">
         {item ? (

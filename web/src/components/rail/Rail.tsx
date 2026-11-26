@@ -11,6 +11,8 @@ interface RailProps {
   onToggleFavorite: (id: string) => void;
   onNew: () => void;
   account: ReactNode;
+  /** Page images by resume id; missing ones show a placeholder. */
+  thumbnails: Record<string, string>;
 }
 
 const SAVE_LABEL: Record<SaveStatus, string> = {
@@ -20,7 +22,7 @@ const SAVE_LABEL: Record<SaveStatus, string> = {
   error: "Couldn't save. Retrying…",
 };
 
-export function Rail({ library, now, saveStatus, onSelect, onToggleFavorite, onNew, account }: RailProps) {
+export function Rail({ library, now, saveStatus, onSelect, onToggleFavorite, onNew, account, thumbnails }: RailProps) {
   const items = orderForRail(library);
   return (
     <aside className="rail">
@@ -46,8 +48,13 @@ export function Rail({ library, now, saveStatus, onSelect, onToggleFavorite, onN
             return (
               <li key={item.id} className="edition" aria-current={isCurrent ? 'true' : undefined}>
                 <button type="button" className="edition-select" onClick={() => onSelect(item.id)}>
-                  <span className="edition-name">{item.title}</span>
-                  <span className="edition-meta">{relativeTime(item.updatedAt, now)}</span>
+                  <span className={`thumb ${thumbnails[item.id] ? '' : 'pending'}`} aria-hidden="true">
+                    {thumbnails[item.id] && <img src={thumbnails[item.id]} alt="" width={46} height={60} />}
+                  </span>
+                  <span className="edition-body">
+                    <span className="edition-name">{item.title}</span>
+                    <span className="edition-meta">{relativeTime(item.updatedAt, now)}</span>
+                  </span>
                 </button>
                 <button
                   type="button"
