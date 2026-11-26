@@ -1,0 +1,37 @@
+.login {
+  min-height: 100%;
+  display: grid; grid-template-rows: auto 1fr; justify-items: center;
+  padding: 28px 16px 64px;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 0%, oklch(91% 0.03 40 / 0.6), transparent 70%),
+    var(--paper);
+}
+.login-brand {
+  display: flex; align-items: center; gap: 12px; justify-self: start;
+  color: var(--ink); text-decoration: none;
+}
+.login-card {
+  align-self: center; width: min(100%, 420px);
+  padding: 36px 32px 28px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--field);
+  box-shadow: 0 1px 2px oklch(30% 0.03 60 / 0.06), 0 30px 60px -30px oklch(30% 0.05 50 / 0.35);
+}
+.login-card h1 { font-family: var(--display); font-size: 1.85rem; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
+.login-lede { margin: 8px 0 22px; color: var(--ink-soft); line-height: 1.5; }
+.login-lede strong { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.login-submit { width: 100%; margin-top: 6px; padding: 12px 18px; font-size: 1rem; }
+.code-input { font-size: 1.5rem !important; letter-spacing: 0.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.login-fine { margin-top: 16px; font-size: var(--text-xs); line-height: 1.5; color: var(--ink-faint); text-align: center; }
+.login-fine a { color: var(--ink-soft); }
+.login-alt { display: flex; justify-content: center; gap: 8px; margin-top: 16px; font-size: var(--text-sm); color: var(--ink-faint); }
+
+.form-error { margin: -2px 0 10px; font-size: var(--text-sm); color: var(--err); }
+.link-button {
+  padding: 0; border: 0; background: none; font: inherit; color: var(--accent);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.link-button:disabled { opacity: 0.5; cursor: progress; }
+
+@media (max-width: 480px) {
+  .login-card { padding: 28px 20px 22px; }
+}

@@ -1,4 +1,5 @@
-import type { SaveStatus } from '../../hooks/useLibrary';
+import type { ReactNode } from 'react';
+import type { SaveStatus } from '../../hooks/useCloudLibrary';
 import { orderForRail, relativeTime } from '../../lib/library/library';
 import type { Library } from '../../lib/library/types';
 
@@ -9,16 +10,17 @@ interface RailProps {
   onSelect: (id: string) => void;
   onToggleFavorite: (id: string) => void;
   onNew: () => void;
+  account: ReactNode;
 }
 
 const SAVE_LABEL: Record<SaveStatus, string> = {
-  loading: 'Opening your resumes…',
+  loading: 'Loading your resumes…',
   saving: 'Saving…',
-  saved: 'Saved in this browser',
-  error: "Couldn't save. Changes are only in this tab.",
+  saved: 'Saved to your account',
+  error: "Couldn't save. Retrying…",
 };
 
-export function Rail({ library, now, saveStatus, onSelect, onToggleFavorite, onNew }: RailProps) {
+export function Rail({ library, now, saveStatus, onSelect, onToggleFavorite, onNew, account }: RailProps) {
   const items = orderForRail(library);
   return (
     <aside className="rail">
@@ -68,7 +70,7 @@ export function Rail({ library, now, saveStatus, onSelect, onToggleFavorite, onN
           <i className="save-dot" aria-hidden="true" />
           {SAVE_LABEL[saveStatus]}
         </span>
-        <p className="whisper">Your resumes stay on this device. Nothing is uploaded.</p>
+        {account}
       </footer>
     </aside>
   );

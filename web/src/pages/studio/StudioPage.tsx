@@ -1,0 +1,139 @@
+import { useCallback, useState } from 'react';
+import { TopBar } from '../../components/bar/TopBar';
+import { ResumeEditor } from '../../components/editor/ResumeEditor';
+import { PreviewPane } from '../../components/preview/PreviewPane';
+import { Rail } from '../../components/rail/Rail';
+import { Toast, type ToastMessage } from '../../components/ui/Toast';
+import { useCloudLibrary } from '../../hooks/useCloudLibrary';
+import { AccountMenu } from '../../components/account/AccountMenu';
+import { useNow } from '../../hooks/useNow';
+import { useTypstPreview } from '../../hooks/useTypstPreview';
+import {
+  addResume,
+  currentItem,
+  deleteResume,
+  duplicateResume,
+  renameResume,
+  restoreResume,
+  selectResume,
+  toggleFavorite,
+  updateCurrent,
+} from '../../lib/library/library';
+import type { Resume } from '../../lib/resume/types';
+import { toTemplateInput } from '../../lib/resume/ops';
+import { SAMPLE_RESUME } from '../../lib/resume/sample';
+import { compilePdf, describeCompileError } from '../../lib/typst/compiler';
+import classicTemplate from '../../templates/classic.typ?raw';
+
+function downloadBytes(bytes: Uint8Array, filename: string): void {
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function fileNameFor(name: string): string {
+  const base = name.trim().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '');
+  return `${base || 'Resume'}_Resume.pdf`;
+}
+
+let toastSeq = 0;
+
+interface StudioPageProps {
+  userId: string;
+  email: string;
+}
+
+export function StudioPage({ userId, email }: StudioPageProps) {
+  const { library, setLibrary, saveStatus, loadError, isLoaded } = useCloudLibrary(userId);
+  const now = useNow();
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
+  const showToast = (t: Omit<ToastMessage, 'id'>) => setToast({ ...t, id: ++toastSeq });
+
+  const item = currentItem(library);
+  const data = item ? toTemplateInput(item.resume) : '';
+  const preview = useTypstPreview(classicTemplate, data);
+
+  const newResume = () => setLibrary((l) => addResume(l, 'Untitled resume', SAMPLE_RESUME, Date.now()));
+
+  function handleDelete() {
+    if (!item) return;
+    const index = library.items.findIndex((i) => i.id === item.id);
+    setLibrary((l) => deleteResume(l, item.id));
+    showToast({
+      kind: 'info',
+      text: `Deleted “${item.title}”.`,
+      action: { label: 'Undo', run: () => setLibrary((l) => restoreResume(l, item, index)) },
+    });
+  }
+
+  async function handleDownload() {
+    if (!item) return;
+    try {
+      downloadBytes(await compilePdf({ template: classicTemplate, data }), fileNameFor(item.resume.name));
+    } catch (error: unknown) {
+      showToast({ kind: 'error', text: `Download failed: ${describeCompileError(error)}` });
+    }
+  }
+
+  return (
+    <div className="app">
+      <Rail
+        library={library}
+        now={now}
+        saveStatus={saveStatus}
+        onSelect={(id) => setLibrary((l) => selectResume(l, id))}
+        onToggleFavorite={(id) => setLibrary((l) => toggleFavorite(l, id))}
+        onNew={newResume}
+        account={<AccountMenu email={email} resumeCount={library.items.length} />}
+      />
+      <main className="stage">
+        {item ? (
+          <>
+            <TopBar
+              item={item}
+              now={now}
+              preview={preview}
+              onRename={(title) => setLibrary((l) => renameResume(l, item.id, title, Date.now()))}
+              onDuplicate={() => setLibrary((l) => duplicateResume(l, item.id, Date.now()))}
+              onDelete={handleDelete}
+              onDownload={handleDownload}
+            />
+            <div className="workspace">
+              <div className="editor-pane">
+                <ResumeEditor
+                  key={item.id}
+                  resume={item.resume}
+                  onChange={(update: (r: Resume) => Resume) => setLibrary((l) => updateCurrent(l, update, Date.now()))}
+                />
+              </div>
+              <PreviewPane preview={preview} />
+            </div>
+          </>
+        ) : loadError ? (
+          <section className="empty" aria-labelledby="empty-heading">
+            <h1 id="empty-heading">Couldn't load your resumes</h1>
+            <p>{loadError}</p>
+            <button type="button" className="btn-primary" onClick={() => window.location.reload()}>
+              Try again
+            </button>
+          </section>
+        ) : !isLoaded ? (
+          <p className="studio-loading" aria-busy="true">Loading your resumes…</p>
+        ) : (
+          (
+            <section className="empty" aria-labelledby="empty-heading">
+              <h1 id="empty-heading">No resumes yet</h1>
+              <p>Start one from our template. It saves to your account as you type.</p>
+              <button type="button" className="btn-primary" onClick={newResume}>
+                New resume
+              </button>
+            </section>
+          )
+        )}
+      </main>
+      <Toast toast={toast} onDismiss={dismissToast} />
+    </div>
+  );
+}

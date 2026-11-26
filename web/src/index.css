@@ -149,3 +149,9 @@ button, input, textarea { font: inherit; color: inherit; }
   grid-row: 1 / -1; padding: 48px 16px; text-align: center; color: var(--ink-soft);
 }
 .empty h1 { font-family: var(--display); font-size: 2.4rem; font-weight: 500; color: var(--ink); letter-spacing: -0.02em; }
+.boot { min-height: 100%; background: var(--paper); }
+.studio-loading {
+  display: grid; place-items: center; grid-row: 1 / -1;
+  font-family: var(--display); font-size: 1.2rem; font-style: italic; color: var(--ink-faint);
+  animation: pulse 1.4s ease-in-out infinite;
+}

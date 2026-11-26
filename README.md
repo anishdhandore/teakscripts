@@ -1,6 +1,6 @@
 # Resumelo — AI Resume Editor (Production)
 
-The public web version of Resumelo: anyone can build, tailor, and export a resume from the browser, with no install, no account, and no cost to run.
+The public web version of Resumelo: anyone can sign up, then build, tailor, and export resumes from the browser, with no install and no cost.
 
 > The personal/local version (my own resumes + Claude Code skills) lives in `../Resume Edits Claude`. This folder holds **no personal data**.
 
@@ -11,12 +11,12 @@ Browser (does the heavy lifting)
  ├─ Studio UI (ported from the local studio)
  ├─ Resume → PDF compiled in-browser (Typst, or real LaTeX for uploaded LaTeX)
  │     compiler files ◀── jsDelivr / Cloudflare R2 (free downloads)
- ├─ Resumes stored locally (IndexedDB), never on a server
+ ├─ Accounts + resumes in Supabase (email code sign-in, Row Level Security)
  └─ "Tailor to this job" ──▶ Vercel Function ──▶ free-tier LLM (rate-limited)
                               (+ Turnstile, Upstash)  or the user's own API key
 ```
 
-Everything happens in the website. Users never need a terminal, an install, or an account.
+Everything happens in the website. Users never need a terminal or an install. Everyone signs up (email code, no password) from the landing page, and each account has its own private resumes.
 
 ## Tech stack
 
@@ -26,7 +26,8 @@ Everything happens in the website. Users never need a terminal, an install, or a
 | Styling | The studio's existing CSS, moved to shared design tokens | Keeps the current look |
 | PDF compile | Typst in the browser (`@myriaddreamin/typst.ts`); BusyTeX (real XeTeX) for uploaded LaTeX | No server needed. See the two-engine section below |
 | PDF viewer | pdf.js | Already used by the studio |
-| Storage | IndexedDB (`idb-keyval`) | Resumes never leave the user's device |
+| Accounts & data | Supabase: passwordless email sign-in, Postgres `resumes` table with Row Level Security (schema in `supabase/migrations/`) | Every user has their own copies on any device; the database itself blocks access to other users' rows |
+| Routing | React Router: `/` landing, `/login`, `/app` (signed-in only), `/privacy`, `/terms` | Landing page leads into sign-up |
 | Exports | `docx` in the browser | Word download keeps working |
 | AI | Vercel Function → free-tier model with daily per-user limits; bring-your-own-key for unlimited use (key stays in the browser) | Free to try, no sign-up |
 | Rate limits | Upstash Redis (free tier, via Vercel Marketplace) | Per-user daily limits on free AI |
@@ -35,7 +36,7 @@ Everything happens in the website. Users never need a terminal, an install, or a
 | Large files | Typst compiler from jsDelivr (it's on npm); LaTeX engine + TeX packages on **Cloudflare R2** | Free downloads, so compiler traffic doesn't use up Vercel's bandwidth |
 | Tests | Vitest (logic) + Playwright (end-to-end flows) | Checks what users actually do |
 
-**Why not Next.js?** Resumelo has no accounts, database, or server-rendered pages, so Next.js's strengths don't apply, and it makes IndexedDB and WebAssembly harder. Vercel hosts a static Vite build just as well. The landing page is pre-rendered for search engines inside the Vite build. Revisit if we add accounts, cloud sync, payments, or public share links. Components are React either way, so that move wouldn't be a rewrite.
+**Why not Next.js?** Resumelo's server side is Supabase (auth + database) plus one AI function, with no server-rendered pages, so Next.js's strengths don't apply, and it makes IndexedDB and WebAssembly harder. Vercel hosts a static Vite build just as well. The landing page is pre-rendered for search engines inside the Vite build. Revisit if we add accounts, cloud sync, payments, or public share links. Components are React either way, so that move wouldn't be a rewrite.
 
 ### Compile decision: Typst (tested 2026-11-25)
 

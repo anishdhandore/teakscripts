@@ -1,45 +1,48 @@
-import { del, get, set } from 'idb-keyval';
-import type { Library, LibraryItem } from '../library/types';
-import type { Resume } from '../resume/types';
+import { del, get } from 'idb-keyval';
+import type { LibraryItem } from '../library/types';
+import { stableUuid } from '../sync/stableId';
+import { isResume } from '../resume/validate';
 
-/** The library lives in the user's browser (IndexedDB). Nothing is sent to a server. */
+/**
+ * Resumes saved in this browser by earlier, signed-out versions of the app. On first sign-in
+ * they are moved into the user's account so nothing is lost.
+ */
 const LIBRARY_KEY = 'resumelo:library';
-/** Written by the first version of the app, which kept a single resume. */
 const LEGACY_KEY = 'resumelo:current-resume';
 
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null;
-}
-
-function isResume(v: unknown): v is Resume {
-  return isRecord(v) && typeof v.id === 'string' && typeof v.name === 'string'
-    && Array.isArray(v.contact) && Array.isArray(v.sections);
-}
-
 function isItem(v: unknown): v is LibraryItem {
-  return isRecord(v) && typeof v.id === 'string' && typeof v.title === 'string'
-    && typeof v.favorite === 'boolean' && typeof v.updatedAt === 'number' && isResume(v.resume);
+  if (typeof v !== 'object' || v === null) return false;
+  const r = v as Record<string, unknown>;
+  return typeof r.id === 'string' && typeof r.title === 'string' && typeof r.favorite === 'boolean'
+    && typeof r.updatedAt === 'number' && isResume(r.resume);
 }
 
-function isLibrary(v: unknown): v is Library {
-  return isRecord(v) && (v.currentId === null || typeof v.currentId === 'string')
-    && Array.isArray(v.items) && v.items.every(isItem);
+/**
+ * Local ids can be anything (e.g. "sample"), and the import may run twice. Derive the account id
+ * from the user and the local id so a repeat import overwrites the same rows.
+ */
+async function withAccountId(item: LibraryItem, userId: string): Promise<LibraryItem> {
+  const id = await stableUuid(`${userId}:local:${item.id}`);
+  return { ...item, id, resume: { ...item.resume, id } };
 }
 
-/** Returns the saved library, or null when nothing (valid) has been saved yet. */
-export async function loadLibrary(now: number): Promise<Library | null> {
-  const stored: unknown = await get(LIBRARY_KEY);
-  if (isLibrary(stored)) return stored;
-
-  const legacy: unknown = await get(LEGACY_KEY);
-  if (!isResume(legacy)) return null;
-  const item: LibraryItem = { id: legacy.id, title: 'My resume', favorite: false, updatedAt: now, resume: legacy };
-  const migrated: Library = { currentId: item.id, items: [item] };
-  await set(LIBRARY_KEY, migrated);
-  await del(LEGACY_KEY);
-  return migrated;
+export async function readLocalResumes(userId: string, now: number): Promise<LibraryItem[]> {
+  try {
+    const lib: unknown = await get(LIBRARY_KEY);
+    if (typeof lib === 'object' && lib !== null && Array.isArray((lib as { items?: unknown }).items)) {
+      const items = (lib as { items: unknown[] }).items.filter(isItem);
+      return Promise.all(items.map((i) => withAccountId(i, userId)));
+    }
+    const legacy: unknown = await get(LEGACY_KEY);
+    if (isResume(legacy)) {
+      return [await withAccountId({ id: legacy.id, title: 'My resume', favorite: false, updatedAt: now, resume: legacy }, userId)];
+    }
+  } catch {
+    // Storage blocked or unavailable: nothing to import.
+  }
+  return [];
 }
 
-export function saveLibrary(library: Library): Promise<void> {
-  return set(LIBRARY_KEY, library);
+export async function clearLocalResumes(): Promise<void> {
+  await Promise.all([del(LIBRARY_KEY), del(LEGACY_KEY)]);
 }
