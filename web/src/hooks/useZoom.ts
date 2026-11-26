@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState, type RefObject } from 'react';
-import { clampZoom, fitScale, ZOOM_STEP, type Size } from '../lib/preview/zoom';
+import { clampZoom, columnBox, fitScale, ZOOM_STEP, type Size } from '../lib/preview/zoom';
 
 /** US Letter in points, the size of the Typst page. */
 const PAGE: Size = { width: 612, height: 792 };
+/** Must match `.sheets` gap and `.sheet-label` height in preview.css. */
+const COLUMN_GAP = 24;
+const LABEL_HEIGHT = 44;
 
 export interface ZoomControls {
   readonly zoom: number;
@@ -22,7 +25,7 @@ function isTyping(target: EventTarget | null): boolean {
  * Zoom for the preview desk, matching the studio: 100% fits the whole page, buttons step by 20%,
  * + / - / 0 keys (when not typing), and trackpad pinch or Cmd/Ctrl + scroll.
  */
-export function useZoom(deskRef: RefObject<HTMLElement | null>): ZoomControls {
+export function useZoom(deskRef: RefObject<HTMLElement | null>, columns = 1): ZoomControls {
   const [zoom, setZoom] = useState(1);
   const [box, setBox] = useState<Size>({ width: PAGE.width, height: PAGE.height });
 
@@ -72,6 +75,7 @@ export function useZoom(deskRef: RefObject<HTMLElement | null>): ZoomControls {
     return () => desk.removeEventListener('wheel', onWheel);
   }, [deskRef, change]);
 
-  const pageWidth = Math.round(PAGE.width * fitScale(box, PAGE, 0) * zoom);
+  const space = columns > 1 ? columnBox(box, columns, COLUMN_GAP, LABEL_HEIGHT) : box;
+  const pageWidth = Math.round(PAGE.width * fitScale(space, PAGE, 0) * zoom);
   return { zoom, pageWidth, zoomIn, zoomOut, fit };
 }

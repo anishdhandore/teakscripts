@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { clampZoom, fitScale, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from './zoom';
+import { clampZoom, columnBox, fitScale, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from './zoom';
 
 describe('clampZoom', () => {
   test('keeps zoom within the allowed range', () => {
@@ -21,5 +21,14 @@ describe('fitScale', () => {
   });
   test('never returns zero or negative for tiny boxes', () => {
     expect(fitScale({ width: 0, height: 0 }, LETTER, 22)).toBeGreaterThan(0);
+  });
+});
+
+describe('columnBox', () => {
+  test('a single column uses the whole box', () => {
+    expect(columnBox({ width: 800, height: 900 }, 1, 24, 0)).toEqual({ width: 800, height: 900 });
+  });
+  test('two columns split the width around the gap and leave room for the labels', () => {
+    expect(columnBox({ width: 824, height: 900 }, 2, 24, 44)).toEqual({ width: 400, height: 856 });
   });
 });

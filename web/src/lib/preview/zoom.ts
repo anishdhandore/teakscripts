@@ -21,3 +21,9 @@ export function fitScale(box: Size, page: Size, padding: number): number {
   const height = Math.max(MIN_BOX.height, box.height - padding);
   return Math.min(width / page.width, height / page.height);
 }
+
+/** The space one page gets when the desk shows `columns` pages side by side (compare mode). */
+export function columnBox(box: Size, columns: number, gap: number, labelHeight: number): Size {
+  const count = Math.max(1, columns);
+  return { width: (box.width - gap * (count - 1)) / count, height: box.height - labelHeight };
+}

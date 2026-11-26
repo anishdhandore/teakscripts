@@ -7,6 +7,7 @@ import { Toast, type ToastMessage } from '../../components/ui/Toast';
 import { useCloudLibrary } from '../../hooks/useCloudLibrary';
 import { useEditSession } from '../../hooks/useEditSession';
 import { useComments } from '../../hooks/useComments';
+import { useCompare } from '../../hooks/useCompare';
 import { CommentsPanel } from '../../components/comments/CommentsPanel';
 import { AccountMenu } from '../../components/account/AccountMenu';
 import { useNow } from '../../hooks/useNow';
@@ -14,6 +15,7 @@ import { useTypstPreview } from '../../hooks/useTypstPreview';
 import {
   addResume,
   currentItem,
+  orderForRail,
   deleteResume,
   duplicateResume,
   renameResume,
@@ -68,6 +70,16 @@ export function StudioPage({ userId, email }: StudioPageProps) {
   const savedData = item ? toTemplateInput(item.resume) : '';
   const preview = useTypstPreview(classicTemplate, data);
   const comments = useComments(item?.id ?? null, showError);
+  const compare = useCompare(library);
+  const comparing = compare.isComparing && !edit.isEditing;
+  const rightData = comparing && compare.rightItem ? toTemplateInput(compare.rightItem.resume) : '';
+  const rightPreview = useTypstPreview(classicTemplate, rightData);
+  const editionOptions = orderForRail(library).map((i) => ({ id: i.id, title: i.title }));
+
+  function startEditing() {
+    compare.stop();
+    edit.start();
+  }
 
   async function addComment(anchorText: string, body: string) {
     await comments.add(anchorText, body, 1);
@@ -131,12 +143,13 @@ export function StudioPage({ userId, email }: StudioPageProps) {
             <TopBar
               item={item}
               comments={{ count: comments.comments.length, isOpen: commentsOpen, onToggle: () => setCommentsOpen((o) => !o) }}
+              compare={{ isOpen: comparing, onToggle: compare.toggle }}
               now={now}
               preview={preview}
               edit={{
                 isEditing: edit.isEditing,
                 isDirty: edit.isDirty,
-                onEdit: edit.start,
+                onEdit: startEditing,
                 onSave: edit.save,
                 onCancel: edit.cancel,
               }}
@@ -151,7 +164,24 @@ export function StudioPage({ userId, email }: StudioPageProps) {
                   <ResumeEditor key={item.id} resume={edit.draft} onChange={edit.update} />
                 </div>
               )}
-              <PreviewPane preview={preview} onComment={addComment} />
+              <PreviewPane
+                preview={preview}
+                onComment={addComment}
+                compare={
+                  comparing && compare.rightItem
+                    ? {
+                        right: rightPreview,
+                        leftPicker: { value: item.id, options: editionOptions, label: 'Left edition', onChange: selectOther },
+                        rightPicker: {
+                          value: compare.rightItem.id,
+                          options: editionOptions,
+                          label: 'Right edition',
+                          onChange: compare.setRightId,
+                        },
+                      }
+                    : undefined
+                }
+              />
             </div>
           </>
         ) : loadError ? (

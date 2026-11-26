@@ -3,44 +3,41 @@ import { SelectionCommenter } from '../comments/SelectionCommenter';
 import type { PreviewState } from '../../hooks/useTypstPreview';
 import { useZoom } from '../../hooks/useZoom';
 import { ZOOM_MAX, ZOOM_MIN } from '../../lib/preview/zoom';
+import { Sheet, type EditionPicker } from './Sheet';
 import { ZoomBar } from './ZoomBar';
+
+export interface CompareView {
+  readonly right: PreviewState;
+  readonly leftPicker: EditionPicker;
+  readonly rightPicker: EditionPicker;
+}
 
 interface PreviewPaneProps {
   preview: PreviewState;
-  /** When set, selecting text on the page offers "+ Comment". */
+  /** When set, two editions are shown side by side, as in the studio's Compare. */
+  compare?: CompareView;
+  /** When set, selecting text on the (left) page offers "+ Comment". */
   onComment?: (anchorText: string, body: string) => Promise<void>;
 }
 
-/**
- * Shows the compiled page. The SVG is produced by the Typst renderer from data, not from
- * user-supplied markup: user text is passed to Typst as JSON strings and comes out escaped.
- */
-export function PreviewPane({ preview, onComment }: PreviewPaneProps) {
-  const { svg, status, error } = preview;
+export function PreviewPane({ preview, compare, onComment }: PreviewPaneProps) {
   const deskRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
-  const zoom = useZoom(deskRef);
+  const zoom = useZoom(deskRef, compare ? 2 : 1);
+  const errors = [preview.error, compare?.right.error].filter(Boolean);
 
   return (
-    <section className="desk-wrap" aria-label="Resume preview">
-      {error && (
+    <section className="desk-wrap" aria-label={compare ? 'Compare editions' : 'Resume preview'}>
+      {errors.length > 0 && (
         <p className="preview-error" role="alert">
-          Couldn't update the preview: {error}
+          Couldn't update the preview: {errors[0]}
         </p>
       )}
       <div className="desk" ref={deskRef}>
-        {svg ? (
-          <div
-            ref={pageRef}
-            className={`page ${status === 'compiling' ? 'is-compiling' : ''}`}
-            style={{ width: zoom.pageWidth }}
-            dangerouslySetInnerHTML={{ __html: svg }}
-          />
-        ) : (
-          <div className="page page-loading" style={{ width: zoom.pageWidth }} aria-busy="true">
-            <p>{status === 'error' ? 'The preview failed to load.' : 'Loading the compiler… (first visit only)'}</p>
-          </div>
-        )}
+        <div className={`sheets ${compare ? 'is-compare' : ''}`}>
+          <Sheet preview={preview} width={zoom.pageWidth} pageRef={pageRef} picker={compare?.leftPicker} />
+          {compare && <Sheet preview={compare.right} width={zoom.pageWidth} picker={compare.rightPicker} />}
+        </div>
       </div>
       {onComment && <SelectionCommenter targetRef={pageRef} onSubmit={onComment} />}
       <ZoomBar

@@ -17,9 +17,15 @@ interface CommentControls {
   onToggle: () => void;
 }
 
+interface CompareControls {
+  isOpen: boolean;
+  onToggle: () => void;
+}
+
 interface TopBarProps {
   item: LibraryItem;
   comments: CommentControls;
+  compare: CompareControls;
   now: number;
   preview: PreviewState;
   edit: EditControls;
@@ -38,11 +44,11 @@ const PREVIEW_LABEL: Record<PreviewStatus, string> = {
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-export function TopBar({ item, comments, now, preview, edit, onRename, onDuplicate, onDelete, onDownload }: TopBarProps) {
+export function TopBar({ item, comments, compare, now, preview, edit, onRename, onDuplicate, onDelete, onDownload }: TopBarProps) {
   return (
     <header className={`bar ${edit.isEditing ? 'bar-editing' : ''}`}>
       <div className="bar-title">
-        <EditableTitle value={item.title} onRename={onRename} />
+        {compare.isOpen ? <h1 className="title">Compare</h1> : <EditableTitle value={item.title} onRename={onRename} />}
         <p className="bar-meta" aria-live="polite">
           {edit.isEditing ? (
             <span className="edit-flag">{edit.isDirty ? 'Edit mode · unsaved changes' : 'Edit mode'}</span>
@@ -78,6 +84,9 @@ export function TopBar({ item, comments, now, preview, edit, onRename, onDuplica
           <button type="button" className="tool" aria-pressed={comments.isOpen} onClick={comments.onToggle} title="Review comments">
             Comments
             {comments.count > 0 && <span className="count-badge">{comments.count}</span>}
+          </button>
+          <button type="button" className="tool" aria-pressed={compare.isOpen} onClick={compare.onToggle} title="Compare two editions side by side">
+            Compare
           </button>
           <button type="button" className="tool" onClick={onDuplicate} title="Make a copy, e.g. to tailor for one job">
             Duplicate
