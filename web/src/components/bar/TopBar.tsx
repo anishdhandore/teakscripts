@@ -11,8 +11,15 @@ interface EditControls {
   onCancel: () => void;
 }
 
+interface CommentControls {
+  count: number;
+  isOpen: boolean;
+  onToggle: () => void;
+}
+
 interface TopBarProps {
   item: LibraryItem;
+  comments: CommentControls;
   now: number;
   preview: PreviewState;
   edit: EditControls;
@@ -31,7 +38,7 @@ const PREVIEW_LABEL: Record<PreviewStatus, string> = {
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-export function TopBar({ item, now, preview, edit, onRename, onDuplicate, onDelete, onDownload }: TopBarProps) {
+export function TopBar({ item, comments, now, preview, edit, onRename, onDuplicate, onDelete, onDownload }: TopBarProps) {
   return (
     <header className={`bar ${edit.isEditing ? 'bar-editing' : ''}`}>
       <div className="bar-title">
@@ -67,6 +74,10 @@ export function TopBar({ item, now, preview, edit, onRename, onDuplicate, onDele
         <div className="tools">
           <button type="button" className="tool tool-accent" onClick={edit.onEdit}>
             Edit
+          </button>
+          <button type="button" className="tool" aria-pressed={comments.isOpen} onClick={comments.onToggle} title="Review comments">
+            Comments
+            {comments.count > 0 && <span className="count-badge">{comments.count}</span>}
           </button>
           <button type="button" className="tool" onClick={onDuplicate} title="Make a copy, e.g. to tailor for one job">
             Duplicate

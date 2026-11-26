@@ -6,6 +6,8 @@ import { Rail } from '../../components/rail/Rail';
 import { Toast, type ToastMessage } from '../../components/ui/Toast';
 import { useCloudLibrary } from '../../hooks/useCloudLibrary';
 import { useEditSession } from '../../hooks/useEditSession';
+import { useComments } from '../../hooks/useComments';
+import { CommentsPanel } from '../../components/comments/CommentsPanel';
 import { AccountMenu } from '../../components/account/AccountMenu';
 import { useNow } from '../../hooks/useNow';
 import { useTypstPreview } from '../../hooks/useTypstPreview';
@@ -50,7 +52,9 @@ export function StudioPage({ userId, email }: StudioPageProps) {
   const now = useNow();
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
-  const showToast = (t: Omit<ToastMessage, 'id'>) => setToast({ ...t, id: ++toastSeq });
+  const showToast = useCallback((t: Omit<ToastMessage, 'id'>) => setToast({ ...t, id: ++toastSeq }), []);
+  const showError = useCallback((text: string) => showToast({ kind: 'error', text }), [showToast]);
+  const [commentsOpen, setCommentsOpen] = useState(false);
 
   const item = currentItem(library);
   const commitDraft = useCallback(
@@ -63,6 +67,13 @@ export function StudioPage({ userId, email }: StudioPageProps) {
   const data = shown ? toTemplateInput(shown) : '';
   const savedData = item ? toTemplateInput(item.resume) : '';
   const preview = useTypstPreview(classicTemplate, data);
+  const comments = useComments(item?.id ?? null, showError);
+
+  async function addComment(anchorText: string, body: string) {
+    await comments.add(anchorText, body, 1);
+    setCommentsOpen(true);
+    showToast({ kind: 'info', text: 'Comment added.' });
+  }
 
   function selectOther(id: string) {
     if (id === library.currentId) return;
@@ -104,7 +115,7 @@ export function StudioPage({ userId, email }: StudioPageProps) {
   }
 
   return (
-    <div className="app">
+    <div className={`app ${item && commentsOpen ? 'has-panel' : ''}`}>
       <Rail
         library={library}
         now={now}
@@ -119,6 +130,7 @@ export function StudioPage({ userId, email }: StudioPageProps) {
           <>
             <TopBar
               item={item}
+              comments={{ count: comments.comments.length, isOpen: commentsOpen, onToggle: () => setCommentsOpen((o) => !o) }}
               now={now}
               preview={preview}
               edit={{
@@ -139,7 +151,7 @@ export function StudioPage({ userId, email }: StudioPageProps) {
                   <ResumeEditor key={item.id} resume={edit.draft} onChange={edit.update} />
                 </div>
               )}
-              <PreviewPane preview={preview} />
+              <PreviewPane preview={preview} onComment={addComment} />
             </div>
           </>
         ) : loadError ? (
@@ -164,6 +176,14 @@ export function StudioPage({ userId, email }: StudioPageProps) {
           )
         )}
       </main>
+      {item && commentsOpen && (
+        <CommentsPanel
+          comments={comments.comments}
+          onDelete={(id) => void comments.remove(id)}
+          onClear={() => void comments.clear()}
+          onClose={() => setCommentsOpen(false)}
+        />
+      )}
       <Toast toast={toast} onDismiss={dismissToast} />
     </div>
   );

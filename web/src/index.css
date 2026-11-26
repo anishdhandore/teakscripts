@@ -3,6 +3,7 @@
 @import './components/bar/bar.css';
 @import './components/ui/toast.css';
 @import './components/preview/preview.css';
+@import './components/comments/comments.css';
 
 * { box-sizing: border-box; margin: 0; }
 html, body, #root { height: 100%; }
