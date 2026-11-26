@@ -26,3 +26,4 @@ docs/README-local.md
 .claude/skills/
 .vercel
 .env*
+!.env.example
