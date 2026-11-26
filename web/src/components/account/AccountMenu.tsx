@@ -56,6 +56,9 @@ export function AccountMenu({ email, resumeCount }: AccountMenuProps) {
         <div id="account-panel" className="account-panel">
           {!confirming ? (
             <>
+              <button type="button" className="account-action" onClick={() => navigate('/reset-password')}>
+                Set or change password
+              </button>
               <button type="button" className="account-action" onClick={signOut}>
                 Sign out
               </button>

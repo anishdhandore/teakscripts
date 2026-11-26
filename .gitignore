@@ -24,3 +24,5 @@ Tailored/
 docs/screenshots/
 docs/README-local.md
 .claude/skills/
+.vercel
+.env*

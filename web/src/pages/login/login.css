@@ -35,3 +35,35 @@
 @media (max-width: 480px) {
   .login-card { padding: 28px 20px 22px; }
 }
+
+/* ---------- Social + password ---------- */
+.social { display: flex; flex-direction: column; gap: 8px; margin-top: 22px; }
+.social-btn {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 11px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: white; font-weight: 500; color: var(--ink); cursor: pointer;
+  transition: border-color var(--duration-fast), background var(--duration-fast), transform var(--duration-fast) var(--ease-out);
+}
+.social-btn:hover { border-color: var(--ink-faint); background: var(--paper); transform: translateY(-1px); }
+.social-btn:disabled { opacity: 0.6; cursor: progress; transform: none; }
+.divider {
+  display: flex; align-items: center; gap: 12px; margin: 20px 0 14px;
+  font-size: var(--text-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint);
+}
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.login-card > form { margin-top: 18px; }
+.social + .divider + form { margin-top: 0; }
+
+.field-label-row { display: flex; align-items: baseline; justify-content: space-between; }
+.field-link { font-size: var(--text-xs); }
+.field-hint { font-size: var(--text-xs); color: var(--ink-faint); }
+.password-wrap { position: relative; display: block; }
+.password-wrap input { padding-right: 64px; }
+.password-toggle {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  padding: 4px 8px; border: 0; border-radius: var(--radius-sm); background: transparent;
+  font-size: var(--text-xs); font-weight: 600; color: var(--ink-soft); cursor: pointer;
+}
+.password-toggle:hover { background: var(--paper-deep); color: var(--ink); }
+.login-switch { margin-top: 18px; text-align: center; font-size: var(--text-sm); color: var(--ink-soft); }
+.login-card .btn-primary.login-submit { display: block; text-align: center; }

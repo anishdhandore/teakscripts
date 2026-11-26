@@ -4,6 +4,7 @@ import { useAuth } from './auth/authContext';
 import { LandingPage } from './pages/landing/LandingPage';
 import { LegalPage } from './pages/legal/LegalPage';
 import { LoginPage } from './pages/login/LoginPage';
+import { ResetPasswordPage } from './pages/login/ResetPasswordPage';
 
 // The editor (and its PDF compiler) loads only after sign-in, keeping the landing page light.
 const StudioPage = lazy(() => import('./pages/studio/StudioPage').then((m) => ({ default: m.StudioPage })));
@@ -22,6 +23,7 @@ export function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/privacy" element={<LegalPage kind="privacy" />} />
       <Route path="/terms" element={<LegalPage kind="terms" />} />
       <Route

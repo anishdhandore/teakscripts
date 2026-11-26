@@ -43,7 +43,7 @@ const FEATURES: readonly Feature[] = [
 const YEAR = new Date().getFullYear();
 
 const STEPS = [
-  ['Create your account', 'Just your email. We send a code, no password to remember.'],
+  ['Create your account', 'Sign up with Google, GitHub, LinkedIn, or your email.'],
   ['Write or paste your resume', 'Start from our clean two-column template and fill it in.'],
   ['Make a copy per job, download', 'Tailor each version, then export a polished PDF.'],
 ] as const;
@@ -54,8 +54,8 @@ function SignupForm({ id, dark = false }: { id: string; dark?: boolean }) {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const params = new URLSearchParams({ email: email.trim() });
-    if (email.trim()) params.set('send', '1');
+    const params = new URLSearchParams({ mode: 'signup' });
+    if (email.trim()) params.set('email', email.trim());
     navigate(`/login?${params.toString()}`);
   }
 
@@ -94,7 +94,7 @@ export function LandingPage() {
           ) : (
             <>
               <Link to="/login">Sign in</Link>
-              <Link to="/login" className="btn-primary">Get started</Link>
+              <Link to="/login?mode=signup" className="btn-primary">Get started</Link>
             </>
           )}
         </nav>
@@ -118,7 +118,7 @@ export function LandingPage() {
             ) : (
               <SignupForm id="hero-email" />
             )}
-            <p className="hero-trust">Free &nbsp;·&nbsp; No password &nbsp;·&nbsp; Your resumes stay private</p>
+            <p className="hero-trust">Free &nbsp;·&nbsp; Your resumes stay private &nbsp;·&nbsp; Works on any device</p>
           </div>
 
           <figure className="hero-visual" aria-label="A resume being edited in Resumelo">
