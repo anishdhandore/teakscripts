@@ -5,6 +5,7 @@ import { PreviewPane } from '../../components/preview/PreviewPane';
 import { Rail } from '../../components/rail/Rail';
 import { Toast, type ToastMessage } from '../../components/ui/Toast';
 import { useCloudLibrary } from '../../hooks/useCloudLibrary';
+import { useEditSession } from '../../hooks/useEditSession';
 import { AccountMenu } from '../../components/account/AccountMenu';
 import { useNow } from '../../hooks/useNow';
 import { useTypstPreview } from '../../hooks/useTypstPreview';
@@ -52,10 +53,35 @@ export function StudioPage({ userId, email }: StudioPageProps) {
   const showToast = (t: Omit<ToastMessage, 'id'>) => setToast({ ...t, id: ++toastSeq });
 
   const item = currentItem(library);
-  const data = item ? toTemplateInput(item.resume) : '';
+  const commitDraft = useCallback(
+    (draft: Resume) => setLibrary((l) => updateCurrent(l, () => draft, Date.now())),
+    [setLibrary],
+  );
+  const edit = useEditSession(item?.resume ?? null, commitDraft);
+  // In edit mode the preview shows the draft; downloads always use the saved version.
+  const shown = edit.draft ?? item?.resume ?? null;
+  const data = shown ? toTemplateInput(shown) : '';
+  const savedData = item ? toTemplateInput(item.resume) : '';
   const preview = useTypstPreview(classicTemplate, data);
 
-  const newResume = () => setLibrary((l) => addResume(l, 'Untitled resume', SAMPLE_RESUME, Date.now()));
+  function selectOther(id: string) {
+    if (id === library.currentId) return;
+    if (edit.isDirty) {
+      showToast({ kind: 'info', text: 'Save or discard your changes first.' });
+      return;
+    }
+    edit.cancel();
+    setLibrary((l) => selectResume(l, id));
+  }
+
+  const newResume = () => {
+    if (edit.isDirty) {
+      showToast({ kind: 'info', text: 'Save or discard your changes first.' });
+      return;
+    }
+    edit.cancel();
+    setLibrary((l) => addResume(l, 'Untitled resume', SAMPLE_RESUME, Date.now()));
+  };
 
   function handleDelete() {
     if (!item) return;
@@ -71,7 +97,7 @@ export function StudioPage({ userId, email }: StudioPageProps) {
   async function handleDownload() {
     if (!item) return;
     try {
-      downloadBytes(await compilePdf({ template: classicTemplate, data }), fileNameFor(item.resume.name));
+      downloadBytes(await compilePdf({ template: classicTemplate, data: savedData }), fileNameFor(item.resume.name));
     } catch (error: unknown) {
       showToast({ kind: 'error', text: `Download failed: ${describeCompileError(error)}` });
     }
@@ -83,7 +109,7 @@ export function StudioPage({ userId, email }: StudioPageProps) {
         library={library}
         now={now}
         saveStatus={saveStatus}
-        onSelect={(id) => setLibrary((l) => selectResume(l, id))}
+        onSelect={selectOther}
         onToggleFavorite={(id) => setLibrary((l) => toggleFavorite(l, id))}
         onNew={newResume}
         account={<AccountMenu email={email} resumeCount={library.items.length} />}
@@ -95,19 +121,24 @@ export function StudioPage({ userId, email }: StudioPageProps) {
               item={item}
               now={now}
               preview={preview}
+              edit={{
+                isEditing: edit.isEditing,
+                isDirty: edit.isDirty,
+                onEdit: edit.start,
+                onSave: edit.save,
+                onCancel: edit.cancel,
+              }}
               onRename={(title) => setLibrary((l) => renameResume(l, item.id, title, Date.now()))}
               onDuplicate={() => setLibrary((l) => duplicateResume(l, item.id, Date.now()))}
               onDelete={handleDelete}
               onDownload={handleDownload}
             />
-            <div className="workspace">
-              <div className="editor-pane">
-                <ResumeEditor
-                  key={item.id}
-                  resume={item.resume}
-                  onChange={(update: (r: Resume) => Resume) => setLibrary((l) => updateCurrent(l, update, Date.now()))}
-                />
-              </div>
+            <div className={`workspace ${edit.draft ? 'is-editing' : ''}`}>
+              {edit.draft && (
+                <div className="editor-pane">
+                  <ResumeEditor key={item.id} resume={edit.draft} onChange={edit.update} />
+                </div>
+              )}
               <PreviewPane preview={preview} />
             </div>
           </>
@@ -125,7 +156,7 @@ export function StudioPage({ userId, email }: StudioPageProps) {
           (
             <section className="empty" aria-labelledby="empty-heading">
               <h1 id="empty-heading">No resumes yet</h1>
-              <p>Start one from our template. It saves to your account as you type.</p>
+              <p>Start one from our template. It's saved to your account.</p>
               <button type="button" className="btn-primary" onClick={newResume}>
                 New resume
               </button>
