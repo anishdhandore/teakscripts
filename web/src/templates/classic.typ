@@ -1,4 +1,4 @@
-// Resumelo "Classic" template: a two-column layout modeled on the deedy resume.
+// TeakScripts "Classic" template: a two-column layout modeled on the deedy resume.
 // The resume arrives as JSON in sys.inputs.resume. Values are inserted as strings,
 // so user text is always plain text, never Typst markup.
 

@@ -7,6 +7,7 @@ import { isResume } from '../resume/validate';
  * Resumes saved in this browser by earlier, signed-out versions of the app. On first sign-in
  * they are moved into the user's account so nothing is lost.
  */
+// Storage keys predate the TeakScripts rename; kept so resumes saved in a browser still import.
 const LIBRARY_KEY = 'resumelo:library';
 const LEGACY_KEY = 'resumelo:current-resume';
 

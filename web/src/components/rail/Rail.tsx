@@ -30,9 +30,9 @@ export function Rail({ library, now, saveStatus, onSelect, onToggleFavorite, onN
   return (
     <aside className="rail">
       <header className="rail-head">
-        <span className="brand-mark" aria-hidden="true">R</span>
+        <span className="brand-mark" aria-hidden="true">T</span>
         <span className="brand-words">
-          <span className="brand-name">Resumelo</span>
+          <span className="brand-name">TeakScripts</span>
           <span className="brand-sub">ai resume editor</span>
         </span>
       </header>

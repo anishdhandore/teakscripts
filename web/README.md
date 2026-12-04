@@ -1,4 +1,4 @@
-# Resumelo web app
+# TeakScripts web app
 
 React + TypeScript + Vite. Resumes compile to PDF in the browser with Typst and are stored in each user's Supabase account.
 

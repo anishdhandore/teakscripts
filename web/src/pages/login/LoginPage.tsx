@@ -88,9 +88,9 @@ export function LoginPage() {
 
   return (
     <div className="login">
-      <Link to="/" className="login-brand" aria-label="Resumelo home">
-        <span className="brand-mark" aria-hidden="true">R</span>
-        <span className="brand-name">Resumelo</span>
+      <Link to="/" className="login-brand" aria-label="TeakScripts home">
+        <span className="brand-mark" aria-hidden="true">T</span>
+        <span className="brand-name">TeakScripts</span>
       </Link>
 
       <main className="login-card">
@@ -183,7 +183,7 @@ export function LoginPage() {
             </form>
 
             <p className="login-switch">
-              {mode === 'signin' && <>New to Resumelo? <button type="button" className="link-button" onClick={() => switchMode('signup')}>Create an account</button></>}
+              {mode === 'signin' && <>New to TeakScripts? <button type="button" className="link-button" onClick={() => switchMode('signup')}>Create an account</button></>}
               {mode === 'signup' && <>Already have an account? <button type="button" className="link-button" onClick={() => switchMode('signin')}>Sign in</button></>}
               {mode === 'forgot' && <button type="button" className="link-button" onClick={() => switchMode('signin')}>Back to sign in</button>}
             </p>

@@ -18,7 +18,7 @@ function Privacy() {
         <li><strong>The resumes you create</strong>, stored in your account so you can open them on any device.</li>
       </ul>
       <h2>How we use it</h2>
-      <p>Only to run Resumelo for you. We don't sell your data, show ads, or share your resumes with anyone.</p>
+      <p>Only to run TeakScripts for you. We don't sell your data, show ads, or share your resumes with anyone.</p>
       <h2>Where it's stored</h2>
       <p>
         Accounts and resumes are stored with Supabase (database and sign-in), and the site is hosted on Vercel. Your
@@ -38,13 +38,13 @@ function Terms() {
     <>
       <h1>Terms of Use</h1>
       <p className="legal-updated">Last updated {UPDATED}</p>
-      <h2>Using Resumelo</h2>
-      <p>Resumelo is free to use. Don't use it to break the law, to harm others, or to overload or attack the service.</p>
+      <h2>Using TeakScripts</h2>
+      <p>TeakScripts is free to use. Don't use it to break the law, to harm others, or to overload or attack the service.</p>
       <h2>Your content</h2>
       <p>Your resumes belong to you. We only store and process them to provide the service to you.</p>
       <h2>No warranty</h2>
       <p>
-        Resumelo is provided as is. Keep your own copy of anything important by downloading your PDFs. We may change or
+        TeakScripts is provided as is. Keep your own copy of anything important by downloading your PDFs. We may change or
         discontinue features, and we'll update these terms when that happens.
       </p>
     </>
@@ -54,9 +54,9 @@ function Terms() {
 export function LegalPage({ kind }: LegalPageProps) {
   return (
     <div className="legal">
-      <Link to="/" className="login-brand" aria-label="Resumelo home">
-        <span className="brand-mark" aria-hidden="true">R</span>
-        <span className="brand-name">Resumelo</span>
+      <Link to="/" className="login-brand" aria-label="TeakScripts home">
+        <span className="brand-mark" aria-hidden="true">T</span>
+        <span className="brand-name">TeakScripts</span>
       </Link>
       <main className="legal-body">{kind === 'privacy' ? <Privacy /> : <Terms />}</main>
     </div>

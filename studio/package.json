@@ -1,9 +1,9 @@
 {
-  "name": "resumelo",
+  "name": "teakscripts",
   "private": true,
   "type": "module",
   "version": "1.0.0",
-  "description": "Resumelo - AI Resume Editor: live-preview studio for tailored LaTeX resumes",
+  "description": "TeakScripts - AI Resume Editor: live-preview studio for tailored LaTeX resumes",
   "scripts": {
     "start": "node server.js"
   },

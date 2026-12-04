@@ -1,4 +1,4 @@
-/* Resumelo design tokens: the studio's warm paper-and-ink palette. */
+/* TeakScripts design tokens: the studio's warm paper-and-ink palette. */
 :root {
   --paper: oklch(95.5% 0.012 85);
   --paper-deep: oklch(92% 0.014 80);

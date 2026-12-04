@@ -82,15 +82,15 @@ export function LandingPage() {
   return (
     <div className="landing">
       <header className="l-nav">
-        <Link to="/" className="l-brand" aria-label="Resumelo home">
-          <span className="brand-mark" aria-hidden="true">R</span>
-          <span className="brand-name">Resumelo</span>
+        <Link to="/" className="l-brand" aria-label="TeakScripts home">
+          <span className="brand-mark" aria-hidden="true">T</span>
+          <span className="brand-name">TeakScripts</span>
         </Link>
         <nav aria-label="Main navigation" className="l-nav-links">
           <a href="#features">Features</a>
           <a href="#how">How it works</a>
           {session ? (
-            <Link to="/app" className="btn-primary">Open Resumelo</Link>
+            <Link to="/app" className="btn-primary">Open TeakScripts</Link>
           ) : (
             <>
               <Link to="/login">Sign in</Link>
@@ -121,9 +121,9 @@ export function LandingPage() {
             <p className="hero-trust">Free &nbsp;·&nbsp; Your resumes stay private &nbsp;·&nbsp; Works on any device</p>
           </div>
 
-          <figure className="hero-visual" aria-label="A resume being edited in Resumelo">
+          <figure className="hero-visual" aria-label="A resume being edited in TeakScripts">
             <div className="paper">
-              <img src="/landing/resume-sample.svg" width="612" height="792" alt="Sample two-column resume made with Resumelo" />
+              <img src="/landing/resume-sample.svg" width="612" height="792" alt="Sample two-column resume made with TeakScripts" />
             </div>
             <figcaption className="chip chip-live">
               <i aria-hidden="true" /> Up to date in 9 ms
@@ -174,7 +174,7 @@ export function LandingPage() {
       </main>
 
       <footer className="l-foot">
-        <span>© {YEAR} Resumelo</span>
+        <span>© {YEAR} TeakScripts</span>
         <nav aria-label="Legal">
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>

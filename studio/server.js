@@ -256,5 +256,5 @@ startWatcher({
 
 // Bind to loopback only — this is a personal local tool, not for the network.
 app.listen(PORT, '127.0.0.1', () => {
-  console.log(`\n  ▸ Resumelo · AI Resume Editor  →  http://localhost:${PORT}\n`);
+  console.log(`\n  ▸ TeakScripts · AI Resume Editor  →  http://localhost:${PORT}\n`);
 });

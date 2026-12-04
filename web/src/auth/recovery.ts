@@ -4,7 +4,7 @@
  * signed-in page sends them back to it. Stored in localStorage so other tabs are held too.
  */
 
-const RECOVERY_KEY = 'resumelo:password-reset-pending';
+const RECOVERY_KEY = 'teakscripts:password-reset-pending';
 
 /** True when the URL is the landing point of a password-reset email link. */
 export function isRecoveryUrl(hash: string, search: string): boolean {

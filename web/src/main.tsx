@@ -7,7 +7,7 @@ import './index.css';
 
 // After a new deploy, a page opened earlier may ask for code files that no longer exist.
 // Reload to pick up the new version, at most once every 30 seconds so it can never loop.
-const RELOAD_KEY = 'resumelo:last-update-reload';
+const RELOAD_KEY = 'teakscripts:last-update-reload';
 const RELOAD_COOLDOWN_MS = 30_000;
 window.addEventListener('vite:preloadError', (event) => {
   try {

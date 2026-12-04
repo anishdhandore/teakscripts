@@ -24,7 +24,7 @@ export interface LibraryItem {
   readonly favorite: boolean;
   /** Milliseconds since epoch of the last edit. */
   readonly updatedAt: number;
-  /** Structured content, edited in Resumelo. Null for uploads. */
+  /** Structured content, edited in TeakScripts. Null for uploads. */
   readonly resume: Resume | null;
   /** Uploaded files. Null for structured resumes. */
   readonly upload: UploadInfo | null;

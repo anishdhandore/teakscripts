@@ -1,6 +1,6 @@
-# Resumelo — AI Resume Editor (Production)
+# TeakScripts — AI Resume Editor (Production)
 
-The public web version of Resumelo: anyone can sign up, then build, tailor, and export resumes from the browser, with no install and no cost.
+The public web version of TeakScripts: anyone can sign up, then build, tailor, and export resumes from the browser, with no install and no cost.
 
 > The personal/local version (my own resumes + Claude Code skills) lives in `../Resume Edits Claude`. This folder holds **no personal data**.
 
@@ -36,7 +36,7 @@ Everything happens in the website. Users never need a terminal or an install. Ev
 | Large files | Typst compiler from jsDelivr (it's on npm); LaTeX engine + TeX packages on **Cloudflare R2** | Free downloads, so compiler traffic doesn't use up Vercel's bandwidth |
 | Tests | Vitest (logic) + Playwright (end-to-end flows) | Checks what users actually do |
 
-**Why not Next.js?** Resumelo's server side is Supabase (auth + database) plus one AI function, with no server-rendered pages, so Next.js's strengths don't apply, and it makes IndexedDB and WebAssembly harder. Vercel hosts a static Vite build just as well. The landing page is pre-rendered for search engines inside the Vite build. Revisit if we add accounts, cloud sync, payments, or public share links. Components are React either way, so that move wouldn't be a rewrite.
+**Why not Next.js?** TeakScripts's server side is Supabase (auth + database) plus one AI function, with no server-rendered pages, so Next.js's strengths don't apply, and it makes IndexedDB and WebAssembly harder. Vercel hosts a static Vite build just as well. The landing page is pre-rendered for search engines inside the Vite build. Revisit if we add accounts, cloud sync, payments, or public share links. Components are React either way, so that move wouldn't be a rewrite.
 
 ### Compile decision: Typst (tested 2026-11-25)
 
@@ -46,11 +46,11 @@ Everything happens in the website. Users never need a terminal or an install. Ev
 
 ### Two engines: Typst + real LaTeX (tested 2026-11-25)
 
-Many professionals write their resumes in LaTeX, so an uploaded LaTeX folder, `.zip`, or `.tex` must compile **exactly as written**. Resumelo runs two compilers and picks one per resume automatically:
+Many professionals write their resumes in LaTeX, so an uploaded LaTeX folder, `.zip`, or `.tex` must compile **exactly as written**. TeakScripts runs two compilers and picks one per resume automatically:
 
 | Resume | Engine | Speed |
 |---|---|---|
-| Resumelo templates, PDF/Word imports | Typst | ~7 ms per edit |
+| TeakScripts templates, PDF/Word imports | Typst | ~7 ms per edit |
 | Uploaded LaTeX | BusyTeX (XeTeX + dvipdfmx as WebAssembly), loaded only when a LaTeX resume is opened | ~9 s per compile today |
 
 **BusyTeX test:** compiled the real deedy-style resume (custom `.cls`, Lato and Raleway via `fontspec`, `textpos`, `titlesec`) in Chrome. Exit code 0, and the output is **pixel-identical** to the PDF from local `xelatex`: same text, the same 4 embedded fonts, zero differing pixels at 150 dpi.
@@ -64,7 +64,7 @@ Many professionals write their resumes in LaTeX, so an uploaded LaTeX folder, `.
 
 The app and AI function live on Vercel, which the team already knows. Compiler downloads are the one heavy cost: about 11 MB for Typst and tens of MB for LaTeX, per new visitor. Vercel's free plan includes about 100 GB of transfer a month, so those files come from jsDelivr and Cloudflare R2, which don't charge for downloads.
 
-Vercel's Hobby plan is **non-commercial only**. If Resumelo ever charges money, shows ads, or takes sponsorships, move to Vercel Pro (about $20/month). All of this runs on free tiers at launch. Check current Vercel, Upstash, and Cloudflare terms before deploying.
+Vercel's Hobby plan is **non-commercial only**. If TeakScripts ever charges money, shows ads, or takes sponsorships, move to Vercel Pro (about $20/month). All of this runs on free tiers at launch. Check current Vercel, Upstash, and Cloudflare terms before deploying.
 
 ## Roadmap
 

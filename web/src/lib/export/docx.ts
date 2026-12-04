@@ -65,7 +65,7 @@ export async function toDocx(resume: Resume): Promise<ArrayBuffer> {
   }
 
   const document = new Document({
-    creator: 'Resumelo',
+    creator: 'TeakScripts',
     title: `${model.name} Resume`,
     sections: [{ properties: { page: { margin: { top: 720, bottom: 720, left: 900, right: 900 } } }, children }],
   });

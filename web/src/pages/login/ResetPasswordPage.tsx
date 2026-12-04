@@ -43,9 +43,9 @@ export function ResetPasswordPage() {
 
   return (
     <div className="login">
-      <Link to="/" className="login-brand" aria-label="Resumelo home">
-        <span className="brand-mark" aria-hidden="true">R</span>
-        <span className="brand-name">Resumelo</span>
+      <Link to="/" className="login-brand" aria-label="TeakScripts home">
+        <span className="brand-mark" aria-hidden="true">T</span>
+        <span className="brand-name">TeakScripts</span>
       </Link>
       <main className="login-card">
         <h1>Choose a new password</h1>

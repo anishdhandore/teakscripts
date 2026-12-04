@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Double-click this file (or run it) to launch Resumelo, then open the browser.
+# Double-click this file (or run it) to launch TeakScripts, then open the browser.
 cd "$(dirname "$0")"
 [ -d node_modules ] || npm install --no-audit --no-fund
 PORT="${PORT:-4173}"
