@@ -19,7 +19,7 @@ const TITLES: Record<Mode, string> = {
 };
 
 export function LoginPage() {
-  const { session, isLoading } = useAuth();
+  const { session, isLoading, isRecovering } = useAuth();
   const [params] = useSearchParams();
   const providers = useAuthProviders();
   const [mode, setMode] = useState<Mode>(params.get('mode') === 'signup' ? 'signup' : 'signin');
@@ -32,7 +32,7 @@ export function LoginPage() {
     readAuthRedirectError(window.location.search, window.location.hash),
   );
 
-  if (!isLoading && session) return <Navigate to="/app" replace />;
+  if (!isLoading && session) return <Navigate to={isRecovering ? '/reset-password' : '/app'} replace />;
 
   function switchMode(next: Mode) {
     setMode(next);

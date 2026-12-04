@@ -11,10 +11,12 @@ const StudioPage = lazy(() => import('./pages/studio/StudioPage').then((m) => ({
 
 /** The studio is for signed-in users only. */
 function RequireAuth({ children }: { children: (user: { id: string; email: string }) => ReactNode }) {
-  const { session, isLoading } = useAuth();
+  const { session, isLoading, isRecovering } = useAuth();
   const location = useLocation();
   if (isLoading) return <div className="boot" aria-busy="true" />;
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  // A reset link's session only unlocks the reset page until a new password is saved.
+  if (isRecovering) return <Navigate to="/reset-password" replace />;
   return <>{children({ id: session.user.id, email: session.user.email ?? '' })}</>;
 }
 

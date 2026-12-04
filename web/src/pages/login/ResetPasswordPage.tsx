@@ -6,11 +6,11 @@ import { supabase } from '../../lib/supabase/client';
 import './login.css';
 
 /**
- * Landing page for the "reset password" email link. The link signs the user in for this one
- * purpose; they choose a new password here and continue to their resumes.
+ * Landing page for the "reset password" email link. The link's session is only good for this
+ * page (see auth/recovery.ts): the user must save a new password, or cancel and be signed out.
  */
 export function ResetPasswordPage() {
-  const { session, isLoading } = useAuth();
+  const { session, isLoading, endRecovery } = useAuth();
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -31,7 +31,14 @@ export function ResetPasswordPage() {
     const { error: err } = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (err) return setError(friendlyAuthError(err.message));
+    endRecovery();
     navigate('/app', { replace: true });
+  }
+
+  async function cancel() {
+    // Leaving without a new password ends the reset link's session entirely.
+    await supabase.auth.signOut({ scope: 'local' });
+    navigate('/login', { replace: true });
   }
 
   return (
@@ -67,7 +74,7 @@ export function ResetPasswordPage() {
               {busy ? 'Saving…' : 'Save password'}
             </button>
             <p className="login-switch">
-              <Link to="/app">Back to my resumes</Link>
+              <button type="button" className="link-button" onClick={() => void cancel()}>Cancel and sign out</button>
             </p>
           </form>
         )}

@@ -1,6 +1,13 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { Session } from '@supabase/supabase-js';
 import { AuthContext, type AuthState } from './authContext';
 import { supabase } from '../lib/supabase/client';
+import { clearRecoveryPending, isRecoveryPending, markRecoveryPending } from './recovery';
+
+interface SessionState {
+  readonly session: Session | null;
+  readonly isLoading: boolean;
+}
 
 /**
  * Restores the saved session on startup, then confirms it with the server. A session saved in
@@ -8,7 +15,8 @@ import { supabase } from '../lib/supabase/client';
  * we sign out locally instead of letting the app fail against a user that no longer exists.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>({ session: null, isLoading: true });
+  const [state, setState] = useState<SessionState>({ session: null, isLoading: true });
+  const [isRecovering, setIsRecovering] = useState(isRecoveryPending);
 
   useEffect(() => {
     let cancelled = false;
@@ -30,8 +38,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     void restore();
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!cancelled) setState({ session, isLoading: false });
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') markRecoveryPending();
+      if (event === 'SIGNED_OUT') clearRecoveryPending();
+      if (cancelled) return;
+      setIsRecovering(isRecoveryPending());
+      setState({ session, isLoading: false });
     });
     return () => {
       cancelled = true;
@@ -39,5 +51,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;
+  const endRecovery = useCallback(() => {
+    clearRecoveryPending();
+    setIsRecovering(false);
+  }, []);
+  const value = useMemo<AuthState>(
+    () => ({ ...state, isRecovering: isRecovering && state.session !== null, endRecovery }),
+    [state, isRecovering, endRecovery],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
