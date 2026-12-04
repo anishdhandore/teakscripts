@@ -101,3 +101,37 @@
 .page-btn:hover:not(:disabled) { background: var(--paper-deep); color: var(--accent); }
 .page-btn:disabled { opacity: 0.3; cursor: default; }
 .page-count { min-width: 44px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+
+/* ---------- Compare: edition picker (custom listbox) ---------- */
+.edition-select-wrap { position: relative; display: inline-block; max-width: 100%; }
+.sheet-pick {
+  display: inline-flex; align-items: center; gap: 10px; padding: 0 14px 0 14px;
+  text-align: left; transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
+}
+.sheet-pick[aria-expanded='true'] { border-color: var(--accent); box-shadow: 0 0 0 3px oklch(48% 0.13 30 / 0.15); }
+.sheet-pick-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-pick-chevron { flex: none; color: var(--ink-faint); transition: transform var(--duration-fast) var(--ease-out); }
+.sheet-pick[aria-expanded='true'] .sheet-pick-chevron { transform: rotate(180deg); color: var(--accent); }
+.sheet-pick-list {
+  position: absolute; left: 0; top: calc(100% + 6px); z-index: 40;
+  min-width: 100%; width: max-content; max-width: min(360px, 80vw); max-height: 320px; overflow-y: auto;
+  list-style: none; padding: 6px;
+  border: 1px solid var(--line); border-radius: 11px; background: var(--paper);
+  box-shadow: 0 14px 30px -16px oklch(30% 0.02 60 / 0.5);
+  outline: none;
+  animation: toast-in var(--duration-fast) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) { .sheet-pick-list { animation: none; } }
+.sheet-pick-list li {
+  display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  font-family: var(--display); font-size: 0.98rem; color: var(--ink);
+}
+.sheet-pick-list li.is-active { background: var(--paper-deep); }
+.sheet-pick-list li[aria-selected='true'] { color: var(--accent); }
+.sheet-pick-check { font-family: var(--ui); font-size: 12px; color: var(--accent); }
+.sheet-pick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-pick-tag {
+  padding: 1px 5px; border-radius: 3px; background: var(--ink-soft); color: white;
+  font-family: var(--ui); font-size: 9px; font-weight: 700; letter-spacing: 0.04em;
+}

@@ -2,11 +2,12 @@ import type { Ref } from 'react';
 import type { PreviewState } from '../../hooks/useTypstPreview';
 import { svgPage, svgPageCount } from '../../lib/preview/pages';
 import { PdfPage } from './PdfPage';
+import { EditionSelect, type EditionOption } from './EditionSelect';
 import type { SheetSource } from './sheetSource';
 
 export interface EditionPicker {
   readonly value: string;
-  readonly options: readonly { readonly id: string; readonly title: string }[];
+  readonly options: readonly EditionOption[];
   readonly label: string;
   readonly onChange: (id: string) => void;
 }
@@ -61,14 +62,9 @@ export function Sheet({ source, width, pageNumber, pageRef, picker }: SheetProps
   return (
     <div className="sheet-col" style={{ width }}>
       {picker && (
-        <label className="sheet-label">
-          <span className="visually-hidden">{picker.label}</span>
-          <select className="sheet-pick" value={picker.value} onChange={(e) => picker.onChange(e.target.value)}>
-            {picker.options.map((o) => (
-              <option key={o.id} value={o.id}>{o.title}</option>
-            ))}
-          </select>
-        </label>
+        <div className="sheet-label">
+          <EditionSelect value={picker.value} options={picker.options} label={picker.label} onChange={picker.onChange} />
+        </div>
       )}
       {source.kind === 'svg' ? (
         <SvgPage preview={source.preview} pageNumber={pageNumber} pageRef={pageRef} />
