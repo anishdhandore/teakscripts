@@ -18,7 +18,7 @@ import { useNow } from '../../hooks/useNow';
 import { usePdfDocument, type PdfState } from '../../hooks/usePdfDocument';
 import { useThumbnails } from '../../hooks/useThumbnails';
 import { useTypstPreview, type PreviewState } from '../../hooks/useTypstPreview';
-import { useUpload } from '../../hooks/useUpload';
+import { useUpload, type UploadResult } from '../../hooks/useUpload';
 import { defaultFileName, downloadResume, type DownloadFormat } from '../../lib/export/download';
 import { safeFileName } from '../../lib/export/export';
 import { downloadUpload, uploadFormats } from '../../lib/export/uploadDownload';
@@ -33,6 +33,7 @@ import {
   restoreResume,
   selectResume,
   toggleFavorite,
+  uniqueTitle,
   updateCurrent,
 } from '../../lib/library/library';
 import type { LibraryItem } from '../../lib/library/types';
@@ -91,7 +92,7 @@ export function StudioPage({ userId, email }: StudioPageProps) {
   const right = comparing ? compare.rightItem : null;
   const rightPreview = useTypstPreview(classicTemplate, right?.resume ? toTemplateInput(right.resume) : '');
   const rightPdf = usePdfDocument(userId, right);
-  const editionOptions = orderForRail(library).map((i) => ({ id: i.id, title: i.title }));
+  const editionOptions = orderForRail(library).map((i) => ({ id: i.id, title: i.title, kind: i.upload?.kind ?? null }));
 
   // Thumbnails render only once the main view is up, so they never delay it.
   const mainReady = item?.upload ? pdf.status !== 'loading' : preview.status === 'ready';
@@ -161,15 +162,28 @@ export function StudioPage({ userId, email }: StudioPageProps) {
     setLibrary((l) => addResume(l, 'Untitled resume', SAMPLE_RESUME, Date.now()));
   }
 
-  async function handleUpload(read: () => Promise<IncomingFile[]>) {
+  async function handleUpload(read: () => Promise<IncomingFile[][]>) {
     if (blockedByUnsavedEdits()) return;
+    let result: UploadResult;
     try {
-      const added = await uploader.upload(read);
-      edit.cancel();
-      setLibrary((l) => addUpload(l, added.id, added.title, added.upload, Date.now()));
-      showInfo(`Added “${added.title}”.`);
+      result = await uploader.upload(read);
     } catch (e: unknown) {
       showError(`Upload failed: ${message(e, 'something went wrong.')}`);
+      return;
+    }
+    const { added, failed } = result;
+    if (added.length > 0) {
+      edit.cancel();
+      const now = Date.now();
+      setLibrary((l) => added.reduce((lib, a) => addUpload(lib, a.id, a.title, a.upload, now), l));
+    }
+    if (failed.length > 0) {
+      const what = added.length > 0 ? `Added ${added.length}, but ${failed.length} failed. ` : failed.length > 1 ? `${failed.length} uploads failed. ` : '';
+      showError(`${what || 'Upload failed: '}${failed[0]}`);
+    } else if (added.length === 1) {
+      showInfo(`Added “${uniqueTitle(library, added[0].title)}”.`);
+    } else if (added.length > 1) {
+      showInfo(`Added ${added.length} editions.`);
     }
   }
 
@@ -225,7 +239,7 @@ export function StudioPage({ userId, email }: StudioPageProps) {
         onSelect={selectOther}
         onToggleFavorite={(id) => setLibrary((l) => toggleFavorite(l, id))}
         onNew={newResume}
-        onUpload={(files) => void handleUpload(() => readPickedFiles(files))}
+        onUpload={(files, isFolder) => void handleUpload(() => readPickedFiles(files, isFolder))}
         isUploading={uploader.progress !== null}
         account={<AccountMenu userId={userId} email={email} resumeCount={library.items.length} />}
         thumbnails={thumbnails}

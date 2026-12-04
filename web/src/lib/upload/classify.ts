@@ -48,6 +48,35 @@ function stripSharedFolder(files: IncomingFile[]): { files: IncomingFile[]; fold
   return { files: files.map((f) => ({ ...f, path: f.path.slice(folder.length + 1) })), folder };
 }
 
+const PDF_SIGNATURE = '%PDF';
+const SIGNATURE_WINDOW = 1024;
+
+/** A real PDF starts with "%PDF" (some tools put a few bytes before it). Catches renamed files. */
+function looksLikePdf(bytes: Uint8Array): boolean {
+  return new TextDecoder('latin1').decode(bytes.slice(0, SIGNATURE_WINDOW)).includes(PDF_SIGNATURE);
+}
+
+const WORD_EXTENSIONS = new Set(['doc', 'docx', 'odt', 'pages', 'rtf']);
+
+function unsupportedMessage(files: readonly IncomingFile[]): string {
+  const name = files.length === 1 ? baseName(files[0].path) : null;
+  if (name && WORD_EXTENSIONS.has(ext(name))) return `Word files can’t be uploaded yet. Save “${name}” as a PDF and upload that.`;
+  if (name) return `“${name}” isn’t a resume file. Upload a PDF, a .tex or .zip, or a LaTeX folder.`;
+  return 'No resume found. Upload a PDF, or a LaTeX project with a .tex file.';
+}
+
+/**
+ * Turns what was picked or dropped (one group per picked file or folder) into separate uploads:
+ * several PDFs or .zips become one edition each, but loose LaTeX files picked together (main.tex
+ * plus its .cls, fonts, PDF...) stay a single project.
+ */
+export function groupPicks(picks: readonly (readonly IncomingFile[])[]): IncomingFile[][] {
+  const nonEmpty = picks.filter((g) => g.length > 0);
+  const hasLooseTex = nonEmpty.some((g) => g.length === 1 && ext(g[0].path) === 'tex' && !g[0].path.includes('/'));
+  if (hasLooseTex || nonEmpty.length <= 1) return nonEmpty.length ? [nonEmpty.flat()] : [];
+  return nonEmpty.map((g) => [...g]);
+}
+
 /** The main document is the .tex that declares \documentclass; prefer the shallowest one. */
 function findMainTex(files: readonly IncomingFile[]): string | null {
   const texFiles = files.filter((f) => ext(f.path) === 'tex');
@@ -71,14 +100,18 @@ export function classifyUpload(incoming: readonly IncomingFile[]): Classified {
 
   const { files, folder } = stripSharedFolder(cleaned);
   const mainTex = findMainTex(files);
-  const pdfs = files.filter((f) => ext(f.path) === 'pdf');
+  const allPdfs = files.filter((f) => ext(f.path) === 'pdf');
+  const pdfs = allPdfs.filter((f) => looksLikePdf(f.bytes));
 
   if (mainTex) {
     const matching = pdfs.find((p) => stem(p.path) === stem(mainTex)) ?? pdfs[0] ?? null;
     return { ok: true, kind: 'latex', title: folder ?? stem(mainTex), files, mainTex, pdfPath: matching?.path ?? null };
   }
+  if (allPdfs.length === 1 && files.length === 1 && pdfs.length === 0) {
+    return { ok: false, error: `“${baseName(allPdfs[0].path)}” isn’t a valid PDF. Try exporting it again.` };
+  }
   if (pdfs.length === 1 && files.length === 1) {
     return { ok: true, kind: 'pdf', title: folder ?? stem(pdfs[0].path), files, mainTex: null, pdfPath: pdfs[0].path };
   }
-  return { ok: false, error: 'No resume found. Upload a PDF, or a LaTeX project with a .tex file.' };
+  return { ok: false, error: unsupportedMessage(files) };
 }

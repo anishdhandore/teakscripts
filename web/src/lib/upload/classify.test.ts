@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { classifyUpload, safePath, type IncomingFile } from './classify';
+import { classifyUpload, groupPicks, safePath, type IncomingFile } from './classify';
 
 const text = (s: string) => new TextEncoder().encode(s);
 const file = (path: string, content = 'x'): IncomingFile => ({ path, bytes: text(content) });
@@ -53,4 +53,44 @@ describe('classifyUpload', () => {
     const big: IncomingFile = { path: 'big.pdf', bytes: new Uint8Array(51 * 1024 * 1024) };
     expect(classifyUpload([big])).toMatchObject({ ok: false });
   });
+
+  test('rejects a file named .pdf that is not really a PDF', () => {
+    const result = classifyUpload([file('Broken.pdf', 'this is not really a pdf')]);
+    expect(result).toEqual({ ok: false, error: '“Broken.pdf” isn’t a valid PDF. Try exporting it again.' });
+  });
+
+  test('a LaTeX project ignores a broken PDF instead of showing it', () => {
+    const result = classifyUpload([file('cv.tex', DOC), file('cv.pdf', 'garbage')]);
+    expect(result).toMatchObject({ ok: true, kind: 'latex', pdfPath: null });
+  });
+
+  test('explains Word files and other unsupported types', () => {
+    expect(classifyUpload([file('notes.docx')])).toEqual({
+      ok: false,
+      error: 'Word files can’t be uploaded yet. Save “notes.docx” as a PDF and upload that.',
+    });
+    expect(classifyUpload([file('photo.png')])).toEqual({
+      ok: false,
+      error: '“photo.png” isn’t a resume file. Upload a PDF, a .tex or .zip, or a LaTeX folder.',
+    });
+  });
 });
+
+describe('groupPicks', () => {
+  const pdf = (name: string) => [file(name, '%PDF-1.7')];
+
+  test('each picked PDF or .zip becomes its own upload', () => {
+    const groups = groupPicks([pdf('a.pdf'), pdf('b.pdf'), [file('c/main.tex', DOC)]]);
+    expect(groups).toHaveLength(3);
+  });
+
+  test('loose LaTeX files picked together stay one project', () => {
+    const groups = groupPicks([[file('main.tex', DOC)], [file('main.pdf', '%PDF')], [file('deedy.cls')]]);
+    expect(groups).toEqual([[file('main.tex', DOC), file('main.pdf', '%PDF'), file('deedy.cls')]]);
+  });
+
+  test('nothing picked gives no uploads', () => {
+    expect(groupPicks([])).toEqual([]);
+  });
+});
+

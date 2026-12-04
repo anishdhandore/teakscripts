@@ -15,7 +15,7 @@ interface RailProps {
   onSelect: (id: string) => void;
   onToggleFavorite: (id: string) => void;
   onNew: () => void;
-  onUpload: (files: FileList) => void;
+  onUpload: (files: FileList, isFolder: boolean) => void;
   isUploading: boolean;
   account: ReactNode;
   /** Page images by resume id; missing ones show a placeholder. */

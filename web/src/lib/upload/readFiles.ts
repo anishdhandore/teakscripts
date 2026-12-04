@@ -1,9 +1,10 @@
 import { unzipSync } from 'fflate';
-import { MAX_TOTAL_BYTES, type IncomingFile } from './classify';
+import { groupPicks, MAX_TOTAL_BYTES, type IncomingFile } from './classify';
 
 /**
- * Turns what the user picked or dropped into a flat list of files with relative paths:
+ * Turns what the user picked or dropped into uploads (each a list of files with relative paths):
  * single files, a chosen folder, a dropped folder, or a .zip (unpacked in the browser).
+ * Picking several PDFs or .zips at once gives one upload each; see `groupPicks`.
  */
 
 async function fromFile(file: File, path: string): Promise<IncomingFile[]> {
@@ -20,11 +21,11 @@ async function fromFile(file: File, path: string): Promise<IncomingFile[]> {
     .map(([name, data]) => ({ path: name, bytes: data }));
 }
 
-/** From an <input type="file"> (with or without `webkitdirectory`). */
-export async function readPickedFiles(list: FileList): Promise<IncomingFile[]> {
+/** From an <input type="file">. A picked folder is always one upload. */
+export async function readPickedFiles(list: FileList, isFolder = false): Promise<IncomingFile[][]> {
   const files = Array.from(list);
-  const nested = await Promise.all(files.map((f) => fromFile(f, f.webkitRelativePath || f.name)));
-  return nested.flat();
+  const perFile = await Promise.all(files.map((f) => fromFile(f, f.webkitRelativePath || f.name)));
+  return isFolder ? [perFile.flat()] : groupPicks(perFile);
 }
 
 function readEntry(entry: FileSystemEntry): Promise<IncomingFile[]> {
@@ -42,11 +43,11 @@ function readEntry(entry: FileSystemEntry): Promise<IncomingFile[]> {
   return readAll([]).then((children) => Promise.all(children.map(readEntry))).then((n) => n.flat());
 }
 
-/** From a drag-and-drop, including dropped folders. */
-export async function readDroppedItems(transfer: DataTransfer): Promise<IncomingFile[]> {
+/** From a drag-and-drop, including dropped folders (each dropped folder is one upload). */
+export async function readDroppedItems(transfer: DataTransfer): Promise<IncomingFile[][]> {
   const entries = Array.from(transfer.items)
     .map((item) => item.webkitGetAsEntry?.())
     .filter((e): e is FileSystemEntry => !!e);
-  if (entries.length > 0) return (await Promise.all(entries.map(readEntry))).flat();
+  if (entries.length > 0) return groupPicks(await Promise.all(entries.map(readEntry)));
   return readPickedFiles(transfer.files);
 }

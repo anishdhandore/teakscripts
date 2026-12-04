@@ -131,4 +131,12 @@ describe('uploads', () => {
     expect(duplicateResume(withUpload, 'u1', NOW)).toBe(withUpload);
     expect(updateCurrent(withUpload, (r) => ({ ...r, name: 'X' }), NOW)).toEqual(withUpload);
   });
+
+  test('addUpload numbers a name that is already taken', () => {
+    const once = addUpload(lib(), 'u1', 'CV', upload, NOW);
+    const twice = addUpload(once, 'u2', 'CV', upload, NOW);
+    const thrice = addUpload(twice, 'u3', 'CV', upload, NOW);
+    expect(thrice.items.map((i) => i.title).slice(-3)).toEqual(['CV', 'CV 2', 'CV 3']);
+  });
 });
+

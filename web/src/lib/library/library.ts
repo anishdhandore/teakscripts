@@ -25,8 +25,17 @@ export function addResume(library: Library, title: string, content: Resume, now:
 }
 
 /** Adds an uploaded edition (its files are already stored under `id`) and selects it. */
+/** The title as given, or "Title 2", "Title 3"... if an edition already has that name. */
+export function uniqueTitle(library: Library, title: string): string {
+  const taken = new Set(library.items.map((i) => i.title));
+  if (!taken.has(title)) return title;
+  let n = 2;
+  while (taken.has(`${title} ${n}`)) n++;
+  return `${title} ${n}`;
+}
+
 export function addUpload(library: Library, id: string, title: string, upload: UploadInfo, now: number): Library {
-  const item: LibraryItem = { id, title, favorite: false, updatedAt: now, resume: null, upload };
+  const item: LibraryItem = { id, title: uniqueTitle(library, title), favorite: false, updatedAt: now, resume: null, upload };
   return { currentId: id, items: [...library.items, item] };
 }
 

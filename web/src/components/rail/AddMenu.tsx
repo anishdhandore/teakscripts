@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 interface AddMenuProps {
   disabled: boolean;
   onNew: () => void;
-  onFiles: (files: FileList) => void;
+  /** `isFolder` is true for the folder picker: everything chosen is one LaTeX project. */
+  onFiles: (files: FileList, isFolder: boolean) => void;
 }
 
 /**
@@ -35,8 +36,8 @@ export function AddMenu({ disabled, onNew, onFiles }: AddMenuProps) {
     action();
   }
 
-  function picked(input: HTMLInputElement) {
-    if (input.files?.length) onFiles(input.files);
+  function picked(input: HTMLInputElement, isFolder: boolean) {
+    if (input.files?.length) onFiles(input.files, isFolder);
     input.value = '';
   }
 
@@ -67,7 +68,7 @@ export function AddMenu({ disabled, onNew, onFiles }: AddMenuProps) {
           </button>
         </div>
       )}
-      <input ref={fileInput} type="file" hidden multiple accept=".pdf,.zip,.tex" onChange={(e) => picked(e.currentTarget)} />
+      <input ref={fileInput} type="file" hidden multiple accept=".pdf,.zip,.tex" onChange={(e) => picked(e.currentTarget, false)} />
       <input
         ref={folderInput}
         type="file"
@@ -75,7 +76,7 @@ export function AddMenu({ disabled, onNew, onFiles }: AddMenuProps) {
         multiple
         // Folder picking isn't in React's input typings yet.
         {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
-        onChange={(e) => picked(e.currentTarget)}
+        onChange={(e) => picked(e.currentTarget, true)}
       />
     </div>
   );
