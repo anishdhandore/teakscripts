@@ -1,6 +1,6 @@
 /** Pure helpers for the sign-in screens. */
 
-export type OAuthProviderId = 'google' | 'github' | 'linkedin_oidc';
+export type OAuthProviderId = 'google' | 'apple' | 'github' | 'linkedin_oidc';
 
 export interface OAuthProvider {
   readonly id: OAuthProviderId;
@@ -10,6 +10,7 @@ export interface OAuthProvider {
 /** Social logins the UI knows how to show, in display order. */
 const SUPPORTED_PROVIDERS: readonly OAuthProvider[] = [
   { id: 'google', label: 'Google' },
+  { id: 'apple', label: 'Apple' },
   { id: 'github', label: 'GitHub' },
   { id: 'linkedin_oidc', label: 'LinkedIn' },
 ];

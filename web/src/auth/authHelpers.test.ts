@@ -19,6 +19,10 @@ describe('enabledProviders', () => {
     const settings = { external: { github: true, google: true, linkedin_oidc: false, twitch: true, email: true } };
     expect(enabledProviders(settings).map((p) => p.id)).toEqual(['google', 'github']);
   });
+  test('shows Apple right after Google when it is switched on', () => {
+    const settings = { external: { apple: true, github: true, google: true } };
+    expect(enabledProviders(settings).map((p) => p.id)).toEqual(['google', 'apple', 'github']);
+  });
   test('returns nothing for malformed settings', () => {
     expect(enabledProviders(null)).toEqual([]);
     expect(enabledProviders({ external: 'nope' })).toEqual([]);
