@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../auth/authContext';
-import { friendlyAuthError, passwordProblem, readAuthRedirectError } from '../../auth/authHelpers';
+import { friendlyAuthError, isRepeatedSignup, passwordProblem, readAuthRedirectError } from '../../auth/authHelpers';
 import { useAuthProviders } from '../../auth/useAuthProviders';
 import { supabase } from '../../lib/supabase/client';
 import { SocialButtons } from './SocialButtons';
@@ -63,6 +63,10 @@ export function LoginPage() {
 
     if (result.error) return setError(friendlyAuthError(result.error.message));
     if (mode === 'forgot') return setSent({ kind: 'reset', email: address });
+    if (mode === 'signup' && isRepeatedSignup(result.data)) {
+      switchMode('signin');
+      return setError('You already have an account with this email. Sign in, or use “Forgot password?”.');
+    }
     // Sign-up without an immediate session means the email must be confirmed first.
     if (mode === 'signup' && !('session' in result.data && result.data.session)) {
       setSent({ kind: 'confirm', email: address });

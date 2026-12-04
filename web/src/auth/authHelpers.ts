@@ -52,3 +52,16 @@ export function readAuthRedirectError(search: string, hash: string): string | nu
   }
   return null;
 }
+
+/**
+ * Supabase answers a sign-up for an email that already has an account with a fake success and
+ * sends no email (so the form can't be used to discover accounts). The tell is a user with an
+ * empty `identities` list.
+ */
+export function isRepeatedSignup(data: unknown): boolean {
+  if (!data || typeof data !== 'object') return false;
+  const user = (data as { user?: unknown }).user;
+  if (!user || typeof user !== 'object') return false;
+  const identities = (user as { identities?: unknown }).identities;
+  return Array.isArray(identities) && identities.length === 0;
+}
