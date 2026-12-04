@@ -1,0 +1,17 @@
+/* Delete confirmation dialog (shared by the top bar and the sidebar menu) */
+.confirm-dialog {
+  width: min(420px, calc(100vw - 32px)); padding: 24px 24px 20px;
+  margin: auto; /* the global reset removes the dialog's own centering */
+  border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--field); color: var(--ink);
+  box-shadow: var(--shadow-page);
+}
+.confirm-dialog::backdrop { background: oklch(24% 0.02 60 / 0.35); backdrop-filter: blur(2px); }
+.confirm-dialog[open] { animation: confirm-in var(--duration-normal) var(--ease-out); }
+@keyframes confirm-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .confirm-dialog[open] { animation: none; } }
+.confirm-title { margin: 0 0 8px; font-family: var(--display); font-size: var(--text-lg); font-weight: 500; overflow-wrap: anywhere; }
+.confirm-body { margin: 0 0 20px; color: var(--ink-soft); line-height: 1.5; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.confirm-danger { border-color: var(--err); background: var(--err); color: var(--field); }
+.confirm-danger:hover { border-color: var(--err); color: var(--field); filter: brightness(1.08); }

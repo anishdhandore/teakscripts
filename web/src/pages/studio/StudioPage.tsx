@@ -5,7 +5,9 @@ import { CommentsPanel } from '../../components/comments/CommentsPanel';
 import { ResumeEditor } from '../../components/editor/ResumeEditor';
 import { PreviewPane } from '../../components/preview/PreviewPane';
 import type { SheetSource } from '../../components/preview/sheetSource';
+import type { EditionMenuAction } from '../../components/rail/EditionMenu';
 import { Rail } from '../../components/rail/Rail';
+import { ConfirmDeleteDialog } from '../../components/ui/ConfirmDeleteDialog';
 import { Toast, type ToastMessage } from '../../components/ui/Toast';
 import { DropZone } from '../../components/upload/DropZone';
 import { useCloudLibrary } from '../../hooks/useCloudLibrary';
@@ -70,6 +72,7 @@ export function StudioPage({ userId, email }: StudioPageProps) {
   const showError = useCallback((text: string) => showToast({ kind: 'error', text }), [showToast]);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const pendingFileDeletes = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const [deleteTarget, setDeleteTarget] = useState<LibraryItem | null>(null);
 
   const item = currentItem(library);
   const commitDraft = useCallback(
@@ -120,6 +123,32 @@ export function StudioPage({ userId, email }: StudioPageProps) {
     showInfo('Comment added.');
   }
 
+  /** Right-click "Edit": open the edition (if it isn't already) and go straight into edit mode. */
+  function editEdition(target: LibraryItem) {
+    if (target.id === item?.id) return startEditing();
+    if (!target.resume || blockedByUnsavedEdits()) return;
+    compare.stop();
+    setLibrary((l) => selectResume(l, target.id));
+    edit.startWith(target.resume);
+  }
+
+  function menuActionsFor(target: LibraryItem, startRename: () => void): EditionMenuAction[] {
+    const uploadHint = target.upload ? 'Not available for uploads yet' : undefined;
+    return [
+      { label: 'Open', onSelect: () => selectOther(target.id), disabled: target.id === item?.id },
+      { label: 'Edit', onSelect: () => editEdition(target), disabled: !!target.upload, hint: uploadHint },
+      { label: 'Rename', onSelect: startRename },
+      {
+        label: 'Duplicate',
+        onSelect: () => setLibrary((l) => duplicateResume(l, target.id, Date.now())),
+        disabled: !!target.upload,
+        hint: uploadHint,
+      },
+      { label: target.favorite ? 'Unpin' : 'Pin to top', onSelect: () => setLibrary((l) => toggleFavorite(l, target.id)) },
+      { label: 'Delete…', onSelect: () => requestDelete(target), isDanger: true },
+    ];
+  }
+
   function selectOther(id: string) {
     if (id === library.currentId || blockedByUnsavedEdits()) return;
     edit.cancel();
@@ -144,8 +173,14 @@ export function StudioPage({ userId, email }: StudioPageProps) {
     }
   }
 
-  function handleDelete() {
-    if (!item) return;
+  function requestDelete(target: LibraryItem) {
+    if (target.id === item?.id && blockedByUnsavedEdits()) return;
+    setDeleteTarget(target);
+  }
+
+  function handleDelete(target: LibraryItem) {
+    const item = target;
+    if (item.id === library.currentId) edit.cancel();
     const index = library.items.findIndex((i) => i.id === item.id);
     setLibrary((l) => deleteResume(l, item.id));
     if (item.upload) {
@@ -194,6 +229,16 @@ export function StudioPage({ userId, email }: StudioPageProps) {
         isUploading={uploader.progress !== null}
         account={<AccountMenu userId={userId} email={email} resumeCount={library.items.length} />}
         thumbnails={thumbnails}
+        menuActionsFor={menuActionsFor}
+        onRename={(id, title) => setLibrary((l) => renameResume(l, id, title, Date.now()))}
+      />
+      <ConfirmDeleteDialog
+        target={deleteTarget && { title: deleteTarget.title, isUpload: !!deleteTarget.upload }}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) handleDelete(deleteTarget);
+          setDeleteTarget(null);
+        }}
       />
       <DropZone disabled={!isLoaded || uploader.progress !== null} onDrop={(t) => void handleUpload(() => readDroppedItems(t))}>
         {item ? (
@@ -207,7 +252,7 @@ export function StudioPage({ userId, email }: StudioPageProps) {
               edit={{ isEditing: edit.isEditing, isDirty: edit.isDirty, onEdit: startEditing, onSave: edit.save, onCancel: edit.cancel }}
               onRename={(title) => setLibrary((l) => renameResume(l, item.id, title, Date.now()))}
               onDuplicate={() => setLibrary((l) => duplicateResume(l, item.id, Date.now()))}
-              onDelete={handleDelete}
+              onDelete={() => requestDelete(item)}
               downloadName={item.resume ? defaultFileName(item.resume) : safeFileName(item.title)}
               downloadFormats={item.resume ? FORMATS_STRUCTURED : uploadFormats(item)}
               onDownload={(format, fileName) => void handleDownload(format, fileName)}

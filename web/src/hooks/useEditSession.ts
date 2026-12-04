@@ -8,6 +8,8 @@ export interface EditSession {
   /** True once the draft differs from the saved resume. */
   readonly isDirty: boolean;
   readonly start: () => void;
+  /** Start editing a resume that's being opened in the same step (it isn't `saved` yet). */
+  readonly startWith: (resume: Resume) => void;
   readonly update: (change: (r: Resume) => Resume) => void;
   readonly save: () => void;
   readonly cancel: () => void;
@@ -27,6 +29,8 @@ export function useEditSession(saved: Resume | null, commit: (draft: Resume) => 
   const start = useCallback(() => {
     if (saved) setDraft(saved);
   }, [saved]);
+
+  const startWith = useCallback((resume: Resume) => setDraft(resume), []);
 
   const update = useCallback((change: (r: Resume) => Resume) => {
     setDraft((d) => (d ? change(d) : d));
@@ -60,5 +64,5 @@ export function useEditSession(saved: Resume | null, commit: (draft: Resume) => 
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [isDirty]);
 
-  return { draft, isEditing, isDirty, start, update, save, cancel };
+  return { draft, isEditing, isDirty, start, startWith, update, save, cancel };
 }

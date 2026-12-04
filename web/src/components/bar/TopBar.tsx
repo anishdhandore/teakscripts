@@ -3,7 +3,6 @@ import { relativeTime } from '../../lib/library/library';
 import type { LibraryItem } from '../../lib/library/types';
 import { EditableTitle } from './EditableTitle';
 import { DownloadMenu } from './DownloadMenu';
-import { DeleteButton } from './DeleteButton';
 import type { DownloadFormat } from '../../lib/export/download';
 
 interface EditControls {
@@ -108,7 +107,9 @@ export function TopBar({ item, comments, compare, now, preview, edit, onRename, 
           >
             Duplicate
           </button>
-          <DeleteButton key={`delete-${item.id}`} title={item.title} isUpload={!!item.upload} onConfirm={onDelete} />
+          <button type="button" className="tool tool-danger" onClick={onDelete}>
+            Delete
+          </button>
           <DownloadMenu
             key={item.id}
             defaultName={downloadName}
