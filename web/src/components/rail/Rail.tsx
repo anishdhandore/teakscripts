@@ -1,10 +1,12 @@
-import { useCallback, useState, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import type { SaveStatus } from '../../hooks/useCloudLibrary';
 import { orderForRail, relativeTime } from '../../lib/library/library';
 import { AddMenu } from './AddMenu';
 import type { Library, LibraryItem } from '../../lib/library/types';
 import { EditionMenu, type EditionMenuAction } from './EditionMenu';
 import { RailRename } from './RailRename';
+import { RailSearch } from './RailSearch';
+import { searchEditions } from '../../lib/library/search';
 
 interface RailProps {
   library: Library;
@@ -46,10 +48,30 @@ function Thumb({ item, src }: { item: LibraryItem; src: string | undefined }) {
 
 export function Rail(props: RailProps) {
   const { library, now, saveStatus, onSelect, onToggleFavorite, onNew, onUpload, isUploading, account, thumbnails } = props;
-  const items = orderForRail(library);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const allItems = orderForRail(library);
+  const items = searchOpen ? searchEditions(allItems, query) : allItems;
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    setQuery('');
+  }, []);
+
+  // "/" jumps to search, unless the person is typing somewhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement;
+      if (target.closest('input, textarea, select, [contenteditable="true"], dialog[open]')) return;
+      e.preventDefault();
+      setSearchOpen(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   function openMenu(e: MouseEvent<HTMLLIElement>, item: LibraryItem) {
     e.preventDefault();
@@ -71,8 +93,26 @@ export function Rail(props: RailProps) {
 
       <div className="rail-label">
         <span id="editions-label">Editions</span>
-        <AddMenu disabled={isUploading} onNew={onNew} onFiles={onUpload} />
+        <span className="rail-tools">
+          <button
+            type="button"
+            className={`add-btn search-btn ${searchOpen ? 'is-on' : ''}`}
+            aria-label="Search editions"
+            aria-pressed={searchOpen}
+            title="Search editions (/)"
+            onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+          >
+            <svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true">
+              <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M12.7 12.7 17 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+          <AddMenu disabled={isUploading} onNew={onNew} onFiles={onUpload} />
+        </span>
       </div>
+      {searchOpen && (
+        <RailSearch query={query} onQueryChange={setQuery} onClose={closeSearch} shown={items.length} total={allItems.length} />
+      )}
 
       <nav className="gallery" aria-labelledby="editions-label">
         <ul>
@@ -123,6 +163,12 @@ export function Rail(props: RailProps) {
             );
           })}
         </ul>
+        {searchOpen && query.trim() && items.length === 0 && (
+          <p className="rail-empty">
+            No editions match “{query.trim()}”.
+            <button type="button" className="rail-clear" onClick={() => setQuery('')}>Clear search</button>
+          </p>
+        )}
       </nav>
       {menu && (
         <EditionMenu

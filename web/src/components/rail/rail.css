@@ -204,3 +204,42 @@
   font-family: var(--display); font-size: 1.02rem; color: var(--ink); outline: none;
   box-shadow: 0 0 0 3px oklch(48% 0.13 30 / 0.15);
 }
+
+/* ---------- Search ---------- */
+.rail-tools { display: flex; align-items: center; gap: 6px; }
+.search-btn { color: var(--ink-soft); }
+.search-btn:hover { border-color: var(--ink-faint); color: var(--ink); transform: none; }
+.search-btn.is-on { border-color: var(--accent); color: var(--accent); background: oklch(48% 0.13 30 / 0.08); }
+.rail-search {
+  position: relative; display: flex; align-items: center; gap: 8px;
+  margin: 2px 16px 8px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field);
+  transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
+  animation: toast-in var(--duration-fast) var(--ease-out);
+}
+.rail-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px oklch(48% 0.13 30 / 0.15); }
+.rail-search-icon { flex: none; color: var(--ink-faint); }
+.rail-search input {
+  flex: 1; min-width: 0; padding: 8px 0; border: 0; background: transparent; outline: none;
+  font: inherit; font-size: var(--text-sm); color: var(--ink);
+}
+.rail-search input::placeholder { color: var(--ink-faint); }
+.rail-search-count { flex: none; font-size: var(--text-xs); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.rail-empty {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  margin: 8px 8px 0; font-size: var(--text-sm); color: var(--ink-soft); overflow-wrap: anywhere;
+}
+.rail-clear {
+  padding: 0; border: 0; background: none; font: inherit; font-size: var(--text-sm);
+  color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) { .rail-search { animation: none; } }
+@media (max-width: 860px) { .rail-search { margin: 0 16px 8px; } }
+.rail-search input::-webkit-search-cancel-button { appearance: none; }
+.rail-search-clear {
+  flex: none; display: grid; place-items: center; width: 18px; height: 18px; padding: 0;
+  border: 0; border-radius: 50%; background: var(--surface); color: var(--ink-soft);
+  font-size: 13px; line-height: 1; cursor: pointer;
+  transition: background var(--duration-fast), color var(--duration-fast);
+}
+.rail-search-clear:hover { background: var(--accent); color: var(--field); }
