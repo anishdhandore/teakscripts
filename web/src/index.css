@@ -8,6 +8,13 @@
 
 * { box-sizing: border-box; margin: 0; }
 html, body, #root { height: 100%; }
+/* The app is light-only for now: the page behind it (seen when macOS bounces past the edge)
+   must be paper too, not the browser's dark-mode default. */
+html { background: var(--paper); color-scheme: light; }
+
+/* pdf.js appends an off-screen canvas for measuring text; its own stylesheet hides it, which we
+   don't load. Without this it adds height to the page and makes the whole app scroll. */
+.hiddenCanvasElement { position: absolute; top: 0; left: 0; width: 0; height: 0; display: none; }
 
 body {
   font-family: var(--ui);
@@ -28,7 +35,7 @@ button, input, textarea { font: inherit; color: inherit; }
 
 /* ---------- Shell ---------- */
 .app { display: grid; grid-template-columns: var(--rail-w) 1fr; height: 100%; }
-.stage { display: grid; grid-template-rows: var(--bar-h) 1fr; min-width: 0; min-height: 0; }
+.stage { display: grid; grid-template-rows: var(--bar-h) 1fr; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
 
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-faint); }
 .dot-ready { background: var(--ok); }
@@ -52,8 +59,8 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 
 /* ---------- Workspace ---------- */
-.workspace { display: grid; grid-template-columns: 1fr; min-height: 0; }
-.workspace.is-editing { grid-template-columns: var(--editor-w) 1fr; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.workspace.is-editing { grid-template-columns: var(--editor-w) minmax(0, 1fr); }
 .workspace.is-editing .editor-pane { animation: editor-in var(--duration-normal) var(--ease-out); }
 @keyframes editor-in { from { opacity: 0; transform: translateX(-16px); } }
 
@@ -123,7 +130,7 @@ button, input, textarea { font: inherit; color: inherit; }
 @media (max-width: 860px) {
   .app { grid-template-columns: 1fr; height: auto; }
   .stage { grid-template-rows: auto 1fr; }
-  .workspace, .workspace.is-editing { grid-template-columns: 1fr; }
+  .workspace, .workspace.is-editing { grid-template-columns: minmax(0, 1fr); }
   .editor-pane { border-right: 0; border-bottom: 1px solid var(--line); }
 }
 
@@ -143,3 +150,11 @@ button, input, textarea { font: inherit; color: inherit; }
   font-family: var(--display); font-size: 1.2rem; font-style: italic; color: var(--ink-faint);
   animation: pulse 1.4s ease-in-out infinite;
 }
+
+/* ---------- Crash screen (ErrorBoundary) ---------- */
+.crash {
+  display: grid; place-content: center; justify-items: center; gap: 12px;
+  min-height: 100%; padding: 24px; text-align: center; background: var(--paper);
+}
+.crash h1 { font-family: var(--display); font-weight: 500; font-size: var(--text-xl); }
+.crash p { color: var(--ink-soft); max-width: 36ch; }
